@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>找人地图 FAQ</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--primary:#4f46e5;--primary-light:#6366f1;--green:#10b981;--green-light:#d1fae5;--red:#ef4444;--orange:#f59e0b;--orange-light:#fef3c7;--gray:#f3f4f6;--gray-dark:#6b7280;--white:#fff;--shadow:0 1px 3px rgba(0,0,0,.1)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:#f0f2f5;height:100vh;display:flex;flex-direction:column}
+.header{background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;padding:16px 20px;text-align:center;flex-shrink:0}
+.header h1{font-size:20px;font-weight:700;letter-spacing:1px}
+.header p{font-size:13px;opacity:.85;margin-top:4px}
+.chat-area{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{display:flex;animation:fadeIn .3s ease}
+.msg.user{justify-content:flex-end}
+.msg.sys{justify-content:flex-start}
+.bubble{max-width:85%;padding:12px 16px;border-radius:16px;font-size:14px;line-height:1.6;word-break:break-word}
+.msg.user .bubble{background:var(--primary);color:#fff;border-bottom-right-radius:4px}
+.msg.sys .bubble{background:var(--white);color:#1f2937;border-bottom-left-radius:4px;box-shadow:var(--shadow)}
+.quick-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.quick-btn{background:var(--white);border:1.5px solid var(--primary);color:var(--primary);padding:6px 14px;border-radius:20px;font-size:13px;cursor:pointer;transition:all .2s}
+.quick-btn:hover{background:var(--primary);color:#fff}
+.result-card{background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin-top:8px}
+.result-card .card-title{font-weight:600;font-size:15px;color:var(--primary);margin-bottom:6px}
+.result-card .card-title a{color:var(--primary);text-decoration:none}
+.result-card .card-title a:hover{text-decoration:underline}
+.handler-tag{display:inline-block;background:var(--green-light);color:#065f46;padding:2px 8px;border-radius:12px;font-size:12px;font-weight:600;margin:0 4px}
+.status-tag{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;margin:0 4px}
+.status-tag.cancel{background:#fee2e2;color:#991b1b}
+.status-tag.active{background:var(--green-light);color:#065f46}
+.status-tag.survey{background:var(--orange-light);color:#92400e}
+.status-tag.launched{background:#dbeafe;color:#1e40af}
+.card-notes{color:var(--gray-dark);font-size:13px;margin-top:6px;line-height:1.5}
+.card-notes b{color:#374151}
+.card-links{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}
+.card-links a{color:var(--primary);font-size:12px;text-decoration:underline;text-underline-offset:2px}
+.card-links a:hover{color:var(--primary-light)}
+.card-section{font-size:11px;color:var(--gray-dark);margin-bottom:4px}
+.no-result{color:var(--gray-dark);font-style:italic}
+.input-area{background:var(--white);padding:12px 16px;border-top:1px solid #e5e7eb;display:flex;gap:10px;flex-shrink:0;align-items:center}
+.input-area input{flex:1;border:1.5px solid #d1d5db;border-radius:24px;padding:10px 18px;font-size:14px;outline:none;transition:border .2s}
+.input-area input:focus{border-color:var(--primary)}
+.input-area button{background:var(--primary);color:#fff;border:none;border-radius:24px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer;transition:background .2s;white-space:nowrap}
+.input-area button:hover{background:var(--primary-light)}
+.typing{display:flex;gap:4px;padding:4px 0}
+.typing span{width:6px;height:6px;background:#9ca3af;border-radius:50%;animation:bounce 1.4s infinite}
+.typing span:nth-child(2){animation-delay:.2s}
+.typing span:nth-child(3){animation-delay:.4s}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+@media(max-width:480px){.bubble{max-width:92%;font-size:13px}.header h1{font-size:18px}.quick-btn{font-size:12px;padding:5px 10px}}
+</style>
+</head>
+<body>
+
+<!-- ===== 访问密码门禁（弱安全，仅用于挡爬虫和搜索引擎索引） ===== -->
+<style>
+#auth-mask{position:fixed;inset:0;background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%);z-index:9999;display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+#auth-box{background:#fff;padding:32px 28px;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.15);min-width:300px;max-width:90vw}
+#auth-box h2{margin:0 0 6px;font-size:18px;color:#111}
+#auth-box .sub{color:#6b7280;font-size:13px;margin-bottom:18px}
+#auth-input{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;box-sizing:border-box;outline:none}
+#auth-input:focus{border-color:#4f46e5}
+#auth-btn{width:100%;margin-top:12px;padding:10px;border:0;border-radius:8px;background:#4f46e5;color:#fff;font-size:14px;cursor:pointer}
+#auth-btn:hover{background:#4338ca}
+#auth-err{color:#dc2626;font-size:12px;margin-top:8px;min-height:16px}
+.body-locked{overflow:hidden}
+</style>
+<div id="auth-mask">
+  <div id="auth-box">
+    <h2>🔐 找人地图 FAQ</h2>
+    <div class="sub">请输入访问密码</div>
+    <input id="auth-input" type="password" placeholder="访问密码" autocomplete="off" />
+    <button id="auth-btn" onclick="checkAuth()">进入</button>
+    <div id="auth-err"></div>
+  </div>
+</div>
+<script>
+// 密码 SHA256 哈希（默认密码：tencent-ad-game，自行替换为你的密码哈希）
+const AUTH_HASH = 'f106115f3a2becc95b82f9f886a8a2b484637e8009f0763609493e88df394117';
+const AUTH_KEY = 'zrdt-faq-auth-v1';
+async function sha256(s){
+  const buf = new TextEncoder().encode(s);
+  const h = await crypto.subtle.digest('SHA-256', buf);
+  return Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function checkAuth(){
+  const v = document.getElementById('auth-input').value;
+  const err = document.getElementById('auth-err');
+  if(!v){ err.textContent = '请输入密码'; return; }
+  const h = await sha256(v);
+  if(h === AUTH_HASH){
+    try{ sessionStorage.setItem(AUTH_KEY, h); }catch(e){}
+    document.getElementById('auth-mask').remove();
+    document.body.classList.remove('body-locked');
+  } else {
+    err.textContent = '密码错误';
+  }
+}
+(function(){
+  document.body.classList.add('body-locked');
+  try{
+    if(sessionStorage.getItem(AUTH_KEY) === AUTH_HASH){
+      document.getElementById('auth-mask').remove();
+      document.body.classList.remove('body-locked');
+      return;
+    }
+  }catch(e){}
+  document.addEventListener('DOMContentLoaded', ()=>{
+    const inp = document.getElementById('auth-input');
+    if(inp){
+      inp.focus();
+      inp.addEventListener('keydown', e=>{ if(e.key==='Enter') checkAuth(); });
+    }
+  });
+})();
+</script>
+<!-- ===== 门禁结束 ===== -->
+
+<div class="header">
+  <h1>找人地图 FAQ</h1>
+  <p>腾讯广告游戏行业 · 问问就知道找谁</p>
+</div>
+
+<div class="chat-area" id="chatArea"></div>
+
+<div class="input-area">
+  <input type="text" id="userInput" placeholder="输入问题，如：棋牌白名单找谁…" autocomplete="off">
+  <button onclick="handleSend()">发送</button>
+</div>
+
+<script>
+// ========== 同义词表 ==========
+const SYNONYMS = {
+  '棋牌':['捕鱼','麻将','斗地主','象棋','扑克','牌类','棋类'],
+  '捕鱼':['棋牌','麻将','斗地主','捕鱼游戏'],
+  '白名单':['开白','准入','加白','加白名单','报白','白名单开白','准入白名单'],
+  '素材':['创意','物料','广告素材','广告创意','素材审核'],
+  '智投':['智能投放','自动出价','AIM+','自动投放','智投广告'],
+  '被拒':['拒审','审核不通过','审核拒绝','审核被拒','拒审申诉'],
+  '视频号':['channels','微信视频号','视频号广告','视频号投放'],
+  '网赚':['红包','赚钱','赚现金','激励网赚','网络赚钱'],
+  '外链':['下载外链','外链开白','PC外链','移动端外链'],
+  '审核':['审核运营','审核催审','催复审','复审','审核问题'],
+  '互选':['互选广告','互选二推','二次推广','互选加热','视频号互选'],
+  '直播':['视频号直播','直播推广','直播投放','直播间','直播开白'],
+  '小程序':['小游戏','微信小程序','微信小游戏'],
+  '小游戏':['小程序','微信小游戏'],
+  '归因':['转化归因','数据归因','SDK归因','归因问题'],
+  '黑词':['敏感词','禁投词','黑词赦免','敏感词汇'],
+  '投放':['广告投放','投放问题','投放指引'],
+  '起量':['跑量','放量','不起量','跑不动','无量','起量问题'],
+  '屏蔽':['屏蔽包','优量汇屏蔽','联盟屏蔽','黑名单'],
+  'ROI':['roi','ROI出价','ROI投放','付费ROI','变现ROI'],
+  'IAA':['iaa','广告变现','IAA游戏'],
+  'IAP':['iap','内购','付费游戏'],
+  '混变':['混合变现','混变ROI','混变出价'],
+  '搜索':['搜一搜','搜索广告','搜索直投','搜索投放'],
+  '试玩':['试玩广告','激励试玩','试玩能力'],
+  '朋友圈':['朋友圈广告','朋友圈投放','朋友圈竞价'],
+  '账户':['开户','账户问题','账户受限','开户复审'],
+  '名人':['名人白名单','名人赦免','名人素材'],
+  '弹幕':['弹幕管理','弹幕工具','视频号弹幕'],
+  '标签':['特征标签','游戏标签','标签修改'],
+  '提频':['提频需求','频次提升'],
+  'SDK':['sdk','SDK接入','SDK归因'],
+  '对账':['对账文件','数据对账','SDK对账'],
+  '备案':['工信部备案','APP备案','备案名称'],
+  '处罚':['处罚申诉','计量处罚','主体处罚','风控处罚'],
+  '工作台':['3.0工作台','主管理员','工作台开白'],
+  '版位':['版位开白','版位准入','PC版位','版位打压'],
+  '人群':['一方人群','人群包','人群提权','分人群'],
+  '成本限制':['兜底','成本上限','COSTCAP','全自动出价'],
+  '直玩':['激励直玩','直玩广告','直玩链路'],
+  '超低折扣':['低折','0.1折','折扣'],
+  '哪吒':['哪吒电影','哪吒素材','哪吒国漫'],
+  'AI女友':['真人美女','美女素材','AI真人类'],
+  '鸿蒙':['鸿蒙应用','鸿蒙推广','HarmonyOS'],
+  '妙思':['妙思开白','妙思产品'],
+  '品牌专区':['品专','搜一搜品牌','品牌专区'],
+  '创意指纹':['重复组件','组件拦截','重复素材','判重'],
+  '报审':['线上预审','预审','灰度名单'],
+  '催审':['催复审','催审提报','基础审核'],
+  '资金':['充值','划转','信用金','激励金','应收'],
+  'noBid':['nobid','no_bid','NOBID'],
+};
+
+// ========== 结构化数据 ==========
+const FAQ_DATA = [
+// ===== 开白提报文档 =====
+{id:1,section:'开白提报文档',title:'2025行二开白配置需求总表',category:'总表',handler:'',status:'',notes:'开白文档或流程，可能会有规则变化，先找对应处理人确认',links:[{name:'2025行二开白配置需求总表',url:'https://doc.weixin.qq.com/sheet/e3_ANgA7gZHACgom4p3iw5Tpqs1A035t?scode=AJEAIQdfAAo0n1DFteANgA7gZHACg&tab=kmhceh'}],keywords:['开白','白名单','需求总表','配置需求']},
+{id:2,section:'开白提报文档',title:'捕鱼棋牌产品准入流程',category:'棋牌捕鱼/白名单',handler:'',status:'已取消',notes:'棋牌捕鱼白名单，选对行业即可。16点前当天完成；16点后次日16点前完成。开白后历史被拒广告重提下复审试试。如没有特殊情况，今天下班前会统一处理，辛苦关注账户情况',links:[{name:'捕鱼棋牌产品准入流程',url:'https://doc.weixin.qq.com/sheet/e3_AJ0AhwbDAK44g9fKVZBRuif6123eF?scode=AJEAIQdfAAopwvwykeAJ0AhwbDAK4&tab=BB08J2'}],keywords:['棋牌','捕鱼','白名单','准入','棋牌白名单','捕鱼白名单','麻将']},
+{id:3,section:'开白提报文档',title:'IAP网赚特批提报',category:'棋牌捕鱼/网赚',handler:'',status:'问卷提报',notes:'IAP网赚/棋牌网赚，两个引擎不同。Appid加白不涉及主体，小游戏是根据主体加白的',links:[{name:'IAP网赚特批提报',url:'https://doc.weixin.qq.com/sheet/e3_AZ0ASgYgANwOHsiUj4JRW0iXQpp9G?scode=AJEAIQdfAAoC9Tb6cfAXIAXgaTAKQ&tab=vmkp2b'}],keywords:['网赚','IAP','网赚特批','棋牌网赚','红包','赚钱','网赚提报']},
+{id:4,section:'开白提报文档',title:'网赚游戏特殊准入统计',category:'棋牌捕鱼/网赚',handler:'nathancchen(陈楠)',status:'',notes:'视频号网赚需要另外评估。线上表格提报已停止，请走新流程提报',links:[{name:'网赚游戏特殊准入统计',url:'https://doc.weixin.qq.com/sheet/e2_AJYAFQaDACciBbaIr1mQg2d6E8qBf?scode=AJEAIQdfAAoXBZxlWHAS8AAwb7ACo&tab=qjgdyh'}],keywords:['网赚','视频号网赚','网赚准入','陈楠']},
+{id:5,section:'开白提报文档',title:'超低折扣提报',category:'超低折扣',handler:'',status:'问卷提报',notes:'0.1折问题。需要另外找审核运营申请机审赦免，2026/1/23已优化取消机审赦免。走下复审吧，拒审是复用的',links:[{name:'超低折扣提报',url:'https://doc.weixin.qq.com/sheet/e3_ATcABQYFADECNx6MiUu8rQBeKS9fX?scode=AJEAIQdfAAoG5DS5z0ACQATgYGACk&tab=BB08J2'}],keywords:['超低折扣','低折','0.1折','折扣提报']},
+{id:6,section:'开白提报文档',title:'AI女友类游戏-真人美女素材加白提报',category:'AI女友',handler:'',status:'问卷提报',notes:'AI女友类游戏存在大量低俗、货不对板风险，经风控评估此类素材需报白准入。如果不是AI真人类游戏，尽量不要涉及真人美女素材，比较容易涉及低俗和投诉',links:[{name:'AI女友类游戏-真人美女素材加白提报',url:'https://doc.weixin.qq.com/sheet/e3_ASQAEwaMADEqhPgjDC1QXue1uWgEn?scode=AJEAIQdfAAonuLypmRASQAEwaMADE&tab=tl32az'}],keywords:['AI女友','真人美女','美女素材','AI真人类']},
+{id:7,section:'开白提报文档',title:'3.0工作台-主管理员申请&删除',category:'工作台',handler:'',status:'有权限',notes:'工作台管理员。个人工作台身份证号加在最后一列，身份证号需要自然人主体的身份证，不是管理员的身份证，就是主体名字的身份证号',links:[{name:'3.0工作台-主管理员申请&删除',url:'https://doc.weixin.qq.com/forms/AJEAIQdfAAoANgA7gZHACgr3iAwqGNRif'}],keywords:['工作台','主管理员','3.0工作台','管理员申请']},
+{id:8,section:'开白提报文档',title:'3.0工作台开白（集团信息提报）',category:'工作台',handler:'',status:'有权限',notes:'工作台管理员，集团信息提报',links:[{name:'3.0工作台开白',url:'https://doc.weixin.qq.com/sheet/e3_AWkAnAbnANcIET63lwuSySKwhHrLD?scode=AJEAIQdfAAotGOrYUVACgACgZ4ACc&tab=rlkwvs'}],keywords:['工作台','集团信息','3.0工作台']},
+{id:9,section:'开白提报文档',title:'游戏行业名人白名单',category:'名人',handler:'审核运营',status:'',notes:'游戏行业名人白名单',links:[{name:'游戏行业名人白名单',url:'https://doc.weixin.qq.com/sheet/e3_AR8AjAYfAIISr50vVZsQB0tsy9iQK?scode=AJEAIQdfAAoXjnjWA8ASQAEwaMADE&tab=BB08J2'}],keywords:['名人','名人白名单','名人赦免','名人素材','审核运营']},
+{id:10,section:'开白提报文档',title:'游戏行业成本限制配置',category:'成本限制/兜底',handler:'',status:'已取消',notes:'兜底配置',links:[{name:'游戏行业成本限制配置',url:'https://doc.weixin.qq.com/sheet/e3_AGsAwwYNACoUnGLwTB4QA6Ipg4fSP?scode=AJEAIQdfAAovhFmIf8AfoAsQaRAC8&tab=bzrs38'}],keywords:['成本限制','兜底','COSTCAP','全自动出价','成本上限']},
+{id:11,section:'开白提报文档',title:'小游戏长效工具-7日ROI引客测试',category:'7日ROI',handler:'',status:'已取消',notes:'7日ROI。2025年7月1日起停止开白，已开白账户不受影响，可申请智投7R',links:[{name:'小游戏长效工具-引客测试',url:'https://doc.weixin.qq.com/sheet/e3_AGAABwapAAs97vs4rF1RnOg3d6AHg?scode=AJEAIQdfAAoaF9U1j2AGAABwapAAs&version=4.1.20.6035&platform=win&tab=i45ylu'}],keywords:['7日ROI','长效工具','7R','引客测试']},
+{id:12,section:'开白提报文档',title:'分版位出价使用手册',category:'版位',handler:'运营配置',status:'',notes:'分版位出价',links:[{name:'分版位出价使用手册',url:'https://doc.weixin.qq.com/doc/w3_ASQAwAYIABgWUpWOmBYRuGGzs8QbK?scode=AJEAIQdfAAozhcOY81ANgA7gZHACg'}],keywords:['分版位出价','版位','版位出价']},
+{id:13,section:'开白提报文档',title:'人群提权-操作指引',category:'人群/提权',handler:'运营配置',status:'',notes:'分人群提权',links:[{name:'人群提权-操作指引',url:'https://doc.weixin.qq.com/sheet/e3_ANgA7gZHACg6gk8nGdJRKWMjoQtZA?scode=AJEAIQdfAAoxpaeaA0ANgA7gZHACg&tab=BB08J2'}],keywords:['人群提权','分人群','人群包','提权']},
+{id:14,section:'开白提报文档',title:'优量汇游戏行业大客户定制筛选申请',category:'优量汇/屏蔽包',handler:'v_yuuvwang(王宇)',status:'',notes:'优量汇屏蔽包/联盟屏蔽包。智投不能用屏蔽包',links:[{name:'优量汇大客户定制筛选申请',url:'https://docs.qq.com/sheet/DY0xNVFhQZXBBTXpH?tab=mioj5f'}],keywords:['优量汇','屏蔽包','联盟屏蔽包','大客户','王宇']},
+{id:15,section:'开白提报文档',title:'沉默唤起OG账户加白名单',category:'沉默唤起',handler:'v_chfugeng(耿长福)',status:'',notes:'沉默唤起。一般是账户开白，不限制APPID。无法选转化是因为营销目的没选择回流触达。客户问：在投常规账户沉默加白的话，这个户以后只能投沉默回流还是常规和回流都能建广告呢？都可以投',links:[{name:'沉默唤起OG账户加白名单',url:'https://doc.weixin.qq.com/sheet/e3_AGsAwwYNACoHKFkW1iiSWqGrYZI24?scode=AJEAIQdfAAoka15bEXAGsAwwYNACo&tab=BB08J2'}],keywords:['沉默唤起','OG账户','沉默回流','耿长福']},
+{id:16,section:'开白提报文档',title:'一方跑量加强鉴权申报表',category:'一方跑量',handler:'v_chfugeng(耿长福)',status:'',notes:'一方跑量加强。第二天生效，需要广告有消耗才会生效',links:[{name:'一方跑量加强鉴权申报表',url:'https://doc.weixin.qq.com/sheet/e3_AdsAzwaIADk5KqWOLrKSq0kBFCTu6?scode=AJEAIQdfAAoTgdC4EMAdsAzwaIADk&version=4.1.32.6015&platform=win&tab=31f5rl'}],keywords:['一方跑量','跑量加强','鉴权','耿长福']},
+{id:17,section:'开白提报文档',title:'游戏一方人群接入总览',category:'一方人群',handler:'v_alfreedli(李响)',status:'',notes:'一方人群接入，新建leveltag。提报接入后联系李响处理，下一步需要提运营经理提tpad给慧玲',links:[{name:'游戏一方人群接入总览',url:'https://doc.weixin.qq.com/sheet/e3_m_ajgAeqtTwhYC?scode=AJEAIQdfAAoTHByZN3AXMA5AbRADA&tab=1inx9y'}],keywords:['一方人群','人群接入','leveltag','李响']},
+{id:18,section:'开白提报文档',title:'行二外链白名单申请提报（移动端）',category:'外链',handler:'nathancchen(陈楠)',status:'',notes:'外链白名单。不建议用同一个账户同时申请移动端外链和PC外链。APPSTORE域名直达不会限制。无关的删掉，iOS不支持外链。同一个账户移动端可以申请多个外链开白，PC最新申请的覆盖历史申请的',links:[{name:'行二外链白名单申请提报',url:'https://doc.weixin.qq.com/sheet/e3_AUsAsQaRAC8kDzB56BdSciqEoylEb?scode=AJEAIQdfAAoJRmMRk3ANgA7gZHACg&tab=tjc9a2'}],keywords:['外链','移动端外链','外链开白','外链白名单','陈楠']},
+{id:19,section:'开白提报文档',title:'行二外链白名单申请提报（PC端）',category:'外链',handler:'nathancchen(陈楠)',status:'',notes:'外链白名单PC端。ICP备案主体与广告主不一致需提供《网站推广授权函》。授权的内容不可以修改。没有其他的方案，要么提供授权书，要么给关联证明。页游一款游戏一般有多个落地页，一个账户只能投一个游戏的一个落地页。同一个账户默认最新申请的覆盖历史申请的',links:[{name:'行二外链白名单申请提报',url:'https://doc.weixin.qq.com/sheet/e3_AUsAsQaRAC8kDzB56BdSciqEoylEb?scode=AJEAIQdfAAoJRmMRk3ANgA7gZHACg&tab=9qzx5w'}],keywords:['外链','PC外链','外链开白','ICP备案','授权函','陈楠']},
+{id:20,section:'开白提报文档',title:'AMS外链投下载&快应用巡查赦免名单',category:'外链',handler:'nathancchen(陈楠)',status:'',notes:'外链exe下载开白。游戏行业不需要提报这个表',links:[{name:'AMS外链投下载&快应用巡查赦免名单',url:'https://doc.weixin.qq.com/sheet/e3_AJUAdAacAAY1Y8HEbCCQVOoDn1yHc?scode=AJEAIQdfAAoHJNevyqATcABQYFADE&tab=BB08J2'}],keywords:['外链','下载开白','exe下载','快应用','陈楠']},
+{id:21,section:'开白提报文档',title:'游戏行业智投-case反馈汇总',category:'智投',handler:'duffyyzdu(杜永志)',status:'',notes:'智投问题反馈填报',links:[{name:'游戏行业智投-case反馈汇总',url:'https://doc.weixin.qq.com/sheet/e3_AXEAdAZRAHECNQLSFQFLURquFGXir?scode=AJEAIQdfAAoY4DD3cgANgA7gZHACg&tab=BB08J2'}],keywords:['智投','智能投放','case反馈','杜永志']},
+{id:22,section:'开白提报文档',title:'游戏智投-APP多目标优化引客节奏',category:'智投/多目标',handler:'v_chfugeng(耿长福)',status:'有权限',notes:'APP多目标优化开白，白名单标识：Games_balanced_goals。3.0选不了新游首发、激活需要开白',links:[{name:'游戏智投104-7多目标优化引客节奏',url:'https://doc.weixin.qq.com/sheet/e3_AdgAAQZuAPIOVak4SEeQ1OE162Z9d?scode=AJEAIQdfAAoaPv5hWJANgA7gZHACg&tab=xrk7s8'}],keywords:['智投','多目标优化','APP智投','激活付费混投','耿长福']},
+{id:23,section:'开白提报文档',title:'游戏行业-小游戏智投白名单',category:'智投/小游戏',handler:'',status:'已全量',notes:'小游戏智投白名单。加白操作将提报uid同时添加至Automatic_wechat_games、new_og_mix_roi。智投加白的户不限投哪个游戏包，按账户来的。智投不能用屏蔽包。智投不支持一键起量',links:[{name:'小游戏智投白名单',url:'https://doc.weixin.qq.com/sheet/e3_AUwAtwZmAKQ9SlaQOIkS8mL9LVnMA?scode=AJEAIQdfAAouLXy4YTAUwAtwZmAKQ&tab=03r6k1'}],keywords:['智投','小游戏智投','智投白名单','智能投放','自动出价']},
+{id:24,section:'开白提报文档',title:'egmv校准申请表',category:'纠偏',handler:'v_kaikaiguo(郭凯凯)',status:'',notes:'纠偏',links:[{name:'egmv校准申请表',url:'https://doc.weixin.qq.com/sheet/e3_AfwAvAYhAF8M0Sd3rCQSMGqN1OJJ1?scode=AJEAIQdfAAoaPZSDclAfoAsQaRAC8&tab=ip3lm6'}],keywords:['egmv','纠偏','校准','郭凯凯']},
+{id:25,section:'开白提报文档',title:'游戏行业配置通用提报表（智投起量）',category:'智投/起量',handler:'v_kaikaiguo(郭凯凯)',status:'',notes:'智投起量找凯凯配置',links:[{name:'游戏行业配置通用提报表',url:'https://doc.weixin.qq.com/sheet/e3_AdsAzwaIADkCNfjgUsww6SQSv3VIU?scode=AJEAIQdfAAoQMn2tDZAfwAvAYhAF8&tab=koogtd'}],keywords:['智投','起量','智投起量','配置提报','郭凯凯']},
+{id:26,section:'开白提报文档',title:'游戏行业配置通用提报表（版位打压）',category:'智投/版位打压',handler:'martinxchen(陈西)',status:'',notes:'智投打压/版位打压。打压系数说明：你正常出价是6%，配置了0.6，出价就会变成6%/0.6=10%，提高了在联盟版位的出价从而打压这个版位',links:[{name:'游戏行业配置通用提报表',url:'https://doc.weixin.qq.com/sheet/e3_AdsAzwaIADkCNfjgUsww6SQSv3VIU?scode=AJEAIQdfAAoQMn2tDZAfwAvAYhAF8&tab=m1fpib'}],keywords:['智投','版位打压','打压系数','陈西']},
+{id:27,section:'开白提报文档',title:'智投分流出价开白',category:'智投/分版位出价',handler:'hanchengfei(费汉城)',status:'',notes:'智投的分版位出价。已提报申请，不需要账户ID，目前阶段会自动选择部分智投生效，对比效果',links:[],keywords:['智投','分版位出价','分流出价','费汉城']},
+{id:28,section:'开白提报文档',title:'智投AIGC提报',category:'智投/AIGC',handler:'martinxchen(陈西)',status:'',notes:'智投AIGC提供主体。智投场景的AIGC是当前AI最有策略的合集。3.0的话应该是一些resize的简单尺寸变换',links:[{name:'小游戏智投白名单',url:'https://doc.weixin.qq.com/sheet/e3_AUwAtwZmAKQ9SlaQOIkS8mL9LVnMA?scode=AJEAIQdfAAoKWPiiCuAScAnQZOAK4&tab=918o29'}],keywords:['智投','AIGC','AI创意','陈西','AIGC素材']},
+{id:29,section:'开白提报文档',title:'朋友圈小游戏试玩客户提报',category:'试玩',handler:'柯志欣',status:'已全量',notes:'朋友圈试玩白名单。2025年2月24日已全量',links:[{name:'朋友圈小游戏试玩客户提报',url:'https://doc.weixin.qq.com/sheet/e3_APoAcwaEACcFnHB6pOjQXCcKD20Wr?scode=AJEAIQdfAAovTY6B9AAbAAiQaZAB4&tab=BB08J2'}],keywords:['试玩','朋友圈试玩','试玩白名单','小游戏试玩']},
+{id:30,section:'开白提报文档',title:'小游戏微信广告复用到PCAD名单-黑名单申请',category:'屏蔽',handler:'v_pinzzhou(周平张)',status:'',notes:'屏蔽PCAD复用到微信。目前不支持appid维度，在黑名单里就一直生效',links:[{name:'小游戏微信广告复用到PCAD名单-黑名单申请',url:'https://doc.weixin.qq.com/sheet/e3_ASgANAYZANU1qKugs5oT0uELamyuM?scode=AJEAIQdfAAoUOAU8gK'}],keywords:['屏蔽','PCAD','复用','黑名单','周平张']},
+{id:31,section:'开白提报文档',title:'PCAD&LM广告复用',category:'屏蔽',handler:'leannli',status:'',notes:'屏蔽联盟复用到PCAD流量。找leannli或v_yaoqhuang(黄琼瑶)。限于投PCAD复用到联盟',links:[{name:'PCAD&LM广告复用',url:'https://doc.weixin.qq.com/sheet/e3_m_EmKRGMFuPogR?scode=AJEAIQdfAAoSNTbdapAbsAjwYyAFs&tab=BB08J2'}],keywords:['屏蔽','联盟复用','PCAD','黄琼瑶']},
+{id:32,section:'开白提报文档',title:'联盟小游戏复用黑名单&门槛比例调整提报表',category:'屏蔽',handler:'adolphxu(徐航)',status:'',notes:'屏蔽联盟复用到小游戏。小游戏的联盟复用屏蔽都提在这。在黑名单里就一直生效',links:[{name:'联盟小游戏复用黑名单&门槛比例调整提报表',url:'https://doc.weixin.qq.com/sheet/e3_AfcA_wayAIAx0pV6iAbQ06SMDlW3H?scode=AJEAIQdfAAouHTcjLQAfcA_wayAIA&tab=ya76rn'}],keywords:['屏蔽','联盟复用','小游戏','徐航']},
+{id:33,section:'开白提报文档',title:'新版转化归因白名单',category:'转化归因',handler:'',status:'已全量',notes:'新版转化归因1448 1177（web已全量）。腾讯广告预计在2025年7月15日完成微信小游戏投放场景的转化归因专区全量升级工作。15分钟后试试',links:[{name:'新版转化归因白名单',url:'https://adhome.woa.com/ads/ops/whitelist/user'}],keywords:['转化归因','归因','新版归因','归因专区']},
+{id:34,section:'开白提报文档',title:'小游戏PC大版位开白提报',category:'版位/PC',handler:'',status:'已全量',notes:'小游戏PC大版位。需要开白鉴权。2025年3月17日游戏行业全量',links:[{name:'PC大版位-1期灰度-开白提报链接',url:'https://doc.weixin.qq.com/sheet/e3_ADAAYAbBADA0NN59m0pRoWxPA1sip?scode=AJEAIQdfAAocLgERD1&tab=BB08J2'}],keywords:['PC版位','大版位','PC大版位','PC流量']},
+{id:35,section:'开白提报文档',title:'沉默账号申报赦免明细',category:'沉默账号',handler:'violetteliu(刘亚科)',status:'',notes:'沉默账号申请，代客户填',links:[{name:'沉默账号申报赦免明细',url:'https://doc.weixin.qq.com/forms/AJEAIQdfAAoAZYAbQaSAI09daxMqUBRDf#/fill-detail'}],keywords:['沉默账号','沉默账户','赦免','刘亚科']},
+{id:36,section:'开白提报文档',title:'IAA游戏免版号申请指引-资质收集',category:'免版号',handler:'',status:'已取消',notes:'iaa游戏免版号开户。免版号开户申请只支持IAA的，涉及充值就需要提供对应版号了。IAP开户要版号。需要开启搜索。未核实到对应主体的游戏请确认小程序是否设置了不可被搜索',links:[{name:'IAA游戏免版号申请指引',url:'https://doc.weixin.qq.com/forms/AJEAIQdfAAoAN8ADwaeACgDrQWrWdSQjf#/fill'}],keywords:['免版号','IAA','版号','免版号开户']},
+{id:37,section:'开白提报文档',title:'APP名称白名单准入评估表',category:'APP名称/备案',handler:'jasongeng(耿昆)',status:'',notes:'APP名称白名单准入。表1为app备案名称不一致申请评估名单。表2为已申请加白的名单，需要将app上架名称整改为备案名称+"-"结尾形式，截止5.31日未整改的则会下线处理',links:[{name:'APP名称白名单准入评估表',url:'https://doc.weixin.qq.com/sheet/e3_AZ8AHQafAIQjI2Db35CSt0NGx7qp0?scode=AJEAIQdfAAo9WFYZCwAZ8AHQafAIQ&tab=BB08J2'}],keywords:['APP名称','备案名称','名称白名单','名称不一致','耿昆']},
+{id:38,section:'开白提报文档',title:'基础审核催/复审提报',category:'审核',handler:'mohinizhang(张毛利)',status:'',notes:'主线包催复审',links:[{name:'基础审核催/复审提报',url:'https://doc.weixin.qq.com/forms/AJEAIQdfAAoAO8AFgZdACo1U2RL119Qdf?page=1#/fill-detail'}],keywords:['审核','催复审','基础审核','张毛利']},
+{id:39,section:'开白提报文档',title:'互选广告催复审提报',category:'互选/审核',handler:'wynxhwang(王晓慧)',status:'',notes:'互选广告催复审',links:[{name:'互选广告催复审提报',url:'https://doc.weixin.qq.com/forms/AJEAIQdfAAoAVQAgAYUANQTMZEB0x6S8f#/fill-detail'}],keywords:['互选','催复审','互选审核','王晓慧']},
+{id:40,section:'开白提报文档',title:'互选二次加热催复审提报',category:'互选/二推',handler:'moanaluo(罗春燕)',status:'',notes:'互选硬广处理表格。视频二次推广审核部分通过类型',links:[{name:'互选二次加热催复审提报',url:'https://doc.weixin.qq.com/forms/AJEAIQdfAAoASQAEwaMADECNdr289kiyf?page=1#/fill-detail'}],keywords:['互选','二次推广','二推','催复审','罗春燕']},
+{id:41,section:'开白提报文档',title:'互选二推&商单软广预审',category:'互选/预审',handler:'',status:'已取消',notes:'互选二推预审统计。商单就是发短视频的审核，二推就是把这个短视频做竞价加热',links:[{name:'互选视频-线下广告预审+复审需求池',url:'https://doc.weixin.qq.com/sheet/e3_AYUAewbeAMYy3YaINq7T6WpiyMbQn?scode=AJEAIQdfAAorKj9TNcAYUAewbeAMY&version=4.1.32.6015&platform=win&tab=BB08J2'}],keywords:['互选','预审','商单','软广','二推']},
+{id:42,section:'开白提报文档',title:'软文预审提报&答复',category:'互选/软文',handler:'审核',status:'',notes:'互选软广预审',links:[{name:'软文预审提报&答复',url:'https://doc.weixin.qq.com/sheet/e3_AVQAgAYUANQ4mP76d8KRvij1h2TVs?scode=AJEAIQdfAAoiChCOALANgA7gZHACg&tab=BB08J2'}],keywords:['软文','预审','互选软广']},
+{id:43,section:'开白提报文档',title:'视频号互选二次助推-监测链接-ROI加白',category:'互选/ROI',handler:'',status:'',notes:'互选ROI加白',links:[{name:'视频号互选二次助推-监测链接-ROI加白',url:'https://doc.weixin.qq.com/sheet/e3_AJ0AhwbDAK4OwIhq48KSqm1nDghRc?scode=AJEAIQdfAAoX4pHaJ1ACgACgZ4ACc&tab=BB08J2'}],keywords:['互选','ROI','监测链接','ROI加白']},
+{id:44,section:'开白提报文档',title:'视频号互选报价和订单价格特殊修改申请',category:'互选/改价',handler:'',status:'',notes:'互选改价',links:[{name:'视频号互选报价和订单价格特殊修改申请',url:'https://doc.weixin.qq.com/sheet/e3_AWAAZgaAAPc7Fe0Rai2QcK9Yfv0tA?scode=AJEAIQdfAAobX0Os03&tab=g0kgkd'}],keywords:['互选','改价','报价修改','价格修改']},
+{id:45,section:'开白提报文档',title:'搜索流量屏蔽黑名单',category:'搜索/屏蔽',handler:'',status:'',notes:'搜索流量屏蔽黑名单',links:[{name:'信息流和搜索通投-项目节奏',url:'https://doc.weixin.qq.com/sheet/e3_AAAAsAZhACkgaHj8IUoReiamUH3Td?scode=AJEAIQdfAAoZZHdrE2AS8A0QbuAGk&version=4.1.32.6015&platform=win&tab=wc9bsg'}],keywords:['搜索','屏蔽','搜索流量','黑名单']},
+{id:46,section:'开白提报文档',title:'行二开户复审表',category:'开户',handler:'',status:'',notes:'开户复审',links:[{name:'行二开户复审表',url:'https://doc.weixin.qq.com/sheet/e3_AZgAbQaSAI0CNNF0gSsbhR8ycq1Up?scode=AJEAIQdfAAoAEh6XcAASQACAb8ADw&tab=v17cpq'}],keywords:['开户','复审','开户复审']},
+{id:47,section:'开白提报文档',title:'SDK接入情况跟进',category:'SDK',handler:'',status:'',notes:'SDK申请。只支持纯新小游戏，没有api不通过sdk归因就没办法投放。处理人：huilingda(达慧玲)',links:[{name:'SDK接入情况跟进',url:'https://doc.weixin.qq.com/sheet/e3_AHMA8AaCACcau6gPONETxyGyPqjbs?scode=AJEAIQdfAAoi116DA3AHMA8AaCACc&tab=jvhap4'}],keywords:['SDK','SDK接入','归因','达慧玲']},
+{id:48,section:'开白提报文档',title:'哪吒电影素材评估准入申请表',category:'素材/哪吒',handler:'',status:'',notes:'其他案例都是游戏内有哪吒才支持使用，且与电影原画素材不一致。投放的素材不能与国漫相似，就算做进游戏也不行。现已取消哪吒相关素材白名单准入流程，无资质情况下仍不得涉及原画或近似原画',links:[{name:'哪吒电影素材评估准入申请表',url:'https://doc.weixin.qq.com/sheet/e3_ASQAEwaMADEXlWoKjiWREGdhYuGLK?scode=AJEAIQdfAAonsHUb6NASQAEwaMADE&tab=BB08J2'}],keywords:['哪吒','哪吒电影','哪吒素材','国漫','电影素材']},
+{id:49,section:'开白提报文档',title:'视频号竞价白名单准入广告主申请',category:'视频号/白名单',handler:'',status:'',notes:'标注准入的不用开白，白名单准入的要另外申请开白。一三五晚上开白，仅白名单行业',links:[{name:'视频号竞价白名单准入广告主申请',url:'https://doc.weixin.qq.com/sheet/e3_AYIAqQYOAHkjVd2fJQORfymmOUizU?scode=AJEAIQdfAAoal0r094ANgA7gZHACg&tab=0nf39h'}],keywords:['视频号','白名单','竞价','准入','视频号开白']},
+{id:50,section:'开白提报文档',title:'微广X网服行业内测权限申请',category:'视频号/直播',handler:'',status:'',notes:'直播开白，一三五开白。如有提报联系v_shutmai',links:[{name:'微广X网服行业内测权限申请',url:'https://doc.weixin.qq.com/sheet/e3_AaQAdAZtAIcRdwbUvFjRnyvJnCfPt?scode=AJEAIQdfAAohKDZNALALgAOwaBACs&tab=bjswk0'}],keywords:['直播','直播开白','内测','视频号直播']},
+{id:51,section:'开白提报文档',title:'3.0链路覆盖-营销链路开白',category:'营销链路',handler:'jinxqchen(陈倩)',status:'',notes:'营销链路开白-提供账户。不能选择关闭：创建转化时是可以自行选择开启或关闭，不支持二次编辑，即开了不能关，关了不能开',links:[{name:'3.0链路覆盖-游戏行业-行业宣导',url:'https://doc.weixin.qq.com/sheet/e3_AUkA2Qb2AEQFFI1041AS6Gg0F0FWh?scode=AJEAIQdfAAoAaUhGjDAbwAgwZsAFE&tab=wvb9b0'}],keywords:['营销链路','链路开白','转化链路','陈倩']},
+{id:52,section:'开白提报文档',title:'免联调账户或主体维度申请表',category:'转化归因/免联调',handler:'转化归因小助手(转化归因服务账号)',status:'',notes:'免联调开白，账户ID或MDMID开白。五分钟左右生效，重新创建为准。建议创建一条广告然后走在线预览链路确认数据是否正常上报',links:[{name:'免联调账户或主体维度申请表',url:'https://doc.weixin.qq.com/smartsheet/s3_AI0A9wYbACgCNAmFHj0GnRgevOXfn?scode=AJEAIQdfAAoYOHIKd6AI0A9wYbACg&tab=q979lj&viewId=vukaF8'}],keywords:['免联调','联调','归因','转化归因']},
+{id:53,section:'开白提报文档',title:'视频号弹幕管理工具开白',category:'视频号/弹幕',handler:'',status:'',notes:'视频号弹幕，步骤1：发群里的账户id加白，加白后可以看到弹幕管理工具。步骤2：按投放指引添加弹幕。步骤3：填表需要账户id和广告id，由后台人工维护弹幕上线（每天18点前提报当天可上线）',links:[{name:'视频号竞价广告支持弹幕管理工具-白名单提报',url:'https://doc.weixin.qq.com/sheet/e3_ACYACgZ4ACcTtBHb2NATYW9fbdAMS?scode=AJEAIQdfAAomB2HMi6AEkArwbTADs&tab=BB08J2'}],keywords:['弹幕','弹幕管理','弹幕工具','视频号弹幕']},
+{id:54,section:'开白提报文档',title:'游戏特征标签修改申请',category:'标签',handler:'',status:'',notes:'游戏特征标签修改',links:[{name:'游戏特征标签修改申请',url:'https://doc.weixin.qq.com/forms/AJEAIQdfAAoAN8ADwaeACgA05kqyemSzf?page=1'}],keywords:['标签','特征标签','游戏标签','标签修改']},
+{id:55,section:'开白提报文档',title:'起量助推策略配置申请表',category:'起量',handler:'',status:'',notes:'不起量工单可填报',links:[{name:'起量助推策略配置申请表',url:'https://doc.weixin.qq.com/sheet/e3_AfwAvAYhAF8n1NUB3qmTN2DXCSAu1?scode=AJEAIQdfAAo9ikzSDLAfwAvAYhAF8&tab=hcn51u'}],keywords:['起量','不起量','跑量','助推策略']},
+{id:56,section:'开白提报文档',title:'转化数据上报升级批量开启鉴权',category:'转化归因/鉴权',handler:'alexansong(宋博维)',status:'',notes:'批量开鉴权，因为一般灰度流程是T+1的，提交之后验证需要1-2天',links:[{name:'转化数据上报升级批量开启鉴权申请',url:'https://doc.weixin.qq.com/forms/AJEAIQdfAAoAT8AXwbPALYx0Myip38QQf?page=1'}],keywords:['鉴权','批量鉴权','转化数据','数据上报','宋博维']},
+{id:57,section:'开白提报文档',title:'用户微信绑定QQ提报指引',category:'其他',handler:'',status:'',notes:'微信绑定QQ',links:[{name:'用户微信绑定QQ提报指引',url:'https://doc.weixin.qq.com/doc/w3_AXQAsgaGABARxwVLjkbRYGp0yZr0r?scode=AJEAIQdfAAot0BpjP8ANgA7gZHACg'}],keywords:['微信绑定','QQ绑定','绑定']},
+{id:58,section:'开白提报文档',title:'搜索直投智能拓流退出记录表',category:'搜索',handler:'',status:'',notes:'智能拓流退出',links:[{name:'搜索直投智能拓流退出记录表',url:'https://doc.weixin.qq.com/sheet/e3_AYgArgaLAKoaRBNqxVeTmCTWR68u5?scode=AJEAIQdfAAommjvSNs'}],keywords:['搜索','智能拓流','拓流退出']},
+{id:59,section:'开白提报文档',title:'游戏线上预审灰度名单',category:'审核/预审',handler:'',status:'',notes:'线上预审',links:[{name:'游戏-线上预审灰度名单',url:'https://doc.weixin.qq.com/sheet/e3_AZwASgYgANwtRx8lZwJSTqJ96x0o4?scode=AJEAIQdfAAoyloqtVEAH8A_QZ1ACg&tab=0d0mf4'}],keywords:['预审','线上预审','灰度','预审名单']},
+{id:60,section:'开白提报文档',title:'混合变现ROI出价白名单申请',category:'混变',handler:'',status:'',notes:'开通智投常规就都开白了',links:[{name:'混合变现ROI出价白名单申请',url:'https://doc.weixin.qq.com/sheet/e3_AUwAtwZmAKQCNnqBJaE1fSpK8eyzC?scode=AJEAIQdfAAoim1gL10AUwAtwZmAKQ&tab=gzzllu'}],keywords:['混变','混合变现','混变ROI','ROI出价']},
+{id:61,section:'开白提报文档',title:'小游戏视频号直播推广白名单申请',category:'视频号/直播',handler:'',status:'',notes:'视频号直播推广白名单',links:[{name:'小游戏-视频号直播推广白名单申请',url:'https://doc.weixin.qq.com/sheet/e3_AG8AygbPACkPjZASlQYRJWrUzJ93O?scode=AJEAIQdfAAo59zMzm6ANgA7gZHACg&tab=cnt0tf'}],keywords:['视频号','直播','直播推广','直播白名单']},
+{id:62,section:'开白提报文档',title:'视频号直播ROI出价开白',category:'视频号/直播',handler:'',status:'有权限',notes:'APP安卓投视频号版位自建转化需开白。视频号直播可选ROI出价。只是APP棋牌游戏比较特殊，需要应用宝上架+真人直播报备',links:[{name:'视频号直播专项推进2025',url:'https://doc.weixin.qq.com/sheet/e3_ALYAvQaDACc5JA0UKyeR9CtztssKj?scode=AJEAIQdfAAooRphc1sAXoA2QZyAKM&journal_source=chat&tab=b1t0ks'}],keywords:['视频号','直播','ROI出价','直播ROI','棋牌直播']},
+{id:63,section:'开白提报文档',title:'无法实名用户加白名单流程',category:'身份验证',handler:'',status:'',notes:'无中国大陆身份证的无法实名认证，按此文档申请加白即可。香港身份证',links:[{name:'无法实名用户加白名单流程',url:'https://doc.weixin.qq.com/doc/w3_AVkAQAbMAKMCNujuNVCPBRxKkNkxO?scode=AJEAIQdfAAoDDOF0IvANgA7gZHACg'}],keywords:['实名','身份验证','加白名单','香港身份证']},
+{id:64,section:'开白提报文档',title:'游戏黑词提报',category:'审核/黑词',handler:'审核运营',status:'已取消',notes:'黑词赦免，政治元素。辛苦18点左右修改广告重新进入审核中或新建，看看是否赦免生效了。流程已优化：后续不在审核运营的表格内填写，在最新的黑词提报表进行填写赦免。已赦免1小时后生效，操作修改广告重新进入审核中。如涉及智投广告，必须同时提供账户id+被拒dcid',links:[{name:'游戏黑词提报',url:'https://doc.weixin.qq.com/sheet/e3_AUoAsQaRAC8rFAPYcrBRg6iEKcEhY?scode=AJEAIQdfAAoqHrhLg0AUoAsQaRAC8&tab=BB08J2'}],keywords:['黑词','敏感词','禁投词','黑词赦免','赦免']},
+{id:65,section:'开白提报文档',title:'ROI出价开白鉴权',category:'ROI出价',handler:'aidendong(董学良)',status:'已全量',notes:'已全流量适配投放ROI广告，后续新增APPID在非微流量投放ROI无需申请鉴权',links:[],keywords:['ROI','ROI出价','ROI鉴权','董学良']},
+{id:66,section:'开白提报文档',title:'游戏APP智投白名单',category:'智投/APP',handler:'felixchyiqi(齐雯轩)',status:'有权限',notes:'APP智投，automatic_gameapp',links:[{name:'游戏行业-智投白名单',url:'https://doc.weixin.qq.com/sheet/e3_AUwAtwZmAKQ9SlaQOIkS8mL9LVnMA?scode=AJEAIQdfAAouLXy4YTAUwAtwZmAKQ&tab=bo6979'}],keywords:['智投','APP智投','智能投放','齐雯轩']},
+{id:67,section:'开白提报文档',title:'智投30ROI白名单',category:'智投/ROI',handler:'duffyyzdu(杜永志)',status:'有权限',notes:'智投30ROI有权限，new_og_wxgame_30day_purchase_roi',links:[{name:'游戏行业-智投白名单',url:'https://doc.weixin.qq.com/sheet/e3_AUwAtwZmAKQ9SlaQOIkS8mL9LVnMA?scode=AJEAIQdfAAouLXy4YTAUwAtwZmAKQ&tab=wnr67g'}],keywords:['智投','30ROI','长效付费ROI','杜永志']},
+{id:68,section:'开白提报文档',title:'游戏APP智投剔除联盟低质媒体提报表',category:'智投/联盟',handler:'ricszhang(张朔)',status:'',notes:'APP智投联盟流量优量汇流量打压',links:[{name:'游戏APP智投剔除联盟低质媒体提报表',url:'https://doc.weixin.qq.com/sheet/e3_AE8AdwaBACcCNbpg89AnKTjWtc89m?scode=AJEAIQdfAAolguyu01ASsAAQY-ABE&tab=BB08J2'}],keywords:['智投','联盟','低质媒体','流量打压','张朔']},
+{id:69,section:'开白提报文档',title:'妙思产品白名单申请',category:'妙思',handler:'',status:'',notes:'妙思开白，客户自行提报',links:[{name:'妙思产品白名单申请',url:'https://doc.weixin.qq.com/forms/AJEAIQdfAAoAOUAWwbdAFwDbDkPXgCQwf?journal_source=chat#/fill'}],keywords:['妙思','妙思开白','妙思产品']},
+{id:70,section:'开白提报文档',title:'全量开启鉴权灰度节奏名单',category:'鉴权',handler:'alexansong(宋博维)',status:'',notes:'找宋博维',links:[{name:'全量开启鉴权灰度节奏名单',url:'https://doc.weixin.qq.com/sheet/e3_AT8AXwbPALYCNBlR40O3yTkS9foF1?scode=AJEAIQdfAAozk9I3alANgA7gZHACg&tab=BB08J2'}],keywords:['鉴权','灰度','宋博维']},
+{id:71,section:'开白提报文档',title:'PCADx九图定投链路客户白名单提报',category:'版位/九图',handler:'',status:'',notes:'PCAD支持九图样式需开白。全量的创建方法是创建微信时勾选pcad版位；如果客户想定投可以走文档报白',links:[{name:'PCADx九图定投链路客户白名单提报',url:'https://doc.weixin.qq.com/sheet/e3_AZ8A-waAAA4CNFdLI4cWdRr6hb9ws?scode=AJEAIQdfAAoTGKOX8UACQATgYGACk&tab=BB08J2'}],keywords:['九图','PCAD','定投','九图样式']},
+{id:72,section:'开白提报文档',title:'视频号直播广告转化组件开白表',category:'视频号/直播',handler:'partywang(王朴)',status:'',notes:'直播间配置管理，需要正式填。需要开白找王朴。工作日18点开通',links:[{name:'视频号直播广告转化组件开白表',url:'https://doc.weixin.qq.com/sheet/e3_AE4A4wbfACQrJGdijVvRs6Bq3BMWc?scode=AJEAIQdfAAottK4N74AE4A4wbfACQ&tab=cg6z4d'}],keywords:['视频号','直播','转化组件','王朴']},
+{id:73,section:'开白提报文档',title:'游戏行业日常分工维护以及主计简称维护',category:'其他',handler:'',status:'',notes:'主计简称修改',links:[{name:'游戏行业日常分工维护以及主计简称维护',url:'https://doc.weixin.qq.com/sheet/e3_AZMA9AbnABII91ZlhQtTOajn7jxCY?scode=AJEAIQdfAAoAi0R0e1ANgA7gZHACg&tab=s4mst5'}],keywords:['主计简称','简称修改']},
+{id:74,section:'开白提报文档',title:'提频需求登记',category:'提频',handler:'',status:'',notes:'提频',links:[{name:'提频需求登记',url:'https://doc.weixin.qq.com/sheet/e3_AYUAtwYhAA0iLFvbv5cQeaLn6uFAN?scode=AJEAIQdfAAoektCY3bANgA7gZHACg&tab=BB08J2'}],keywords:['提频','频次','提频需求']},
+{id:75,section:'开白提报文档',title:'港澳身份认证流程',category:'身份验证',handler:'',status:'',notes:'港澳身份认证',links:[{name:'无法实名用户加白名单流程',url:'https://doc.weixin.qq.com/doc/w3_AVkAQAbMAKMCNujuNVCPBRxKkNkxO?scode=AJEAIQdfAAo3x11YJVANgA7gZHACg'}],keywords:['身份验证','港澳','认证','加白名单']},
+{id:76,section:'开白提报文档',title:'智投全库智选',category:'智投/全库智选',handler:'',status:'已全量',notes:'智投全库智选',links:[{name:'小游戏智投白名单',url:'https://doc.weixin.qq.com/sheet/e3_AUwAtwZmAKQ9SlaQOIkS8mL9LVnMA?scode=AJEAIQdfAAouLXy4YTAUwAtwZmAKQ&tab=mzt1j4'}],keywords:['智投','全库智选','智能投放']},
+{id:77,section:'开白提报文档',title:'短期鸿蒙应用信息申报',category:'鸿蒙',handler:'',status:'',notes:'鸿蒙。还需要提供主体MDMID给funkzhang开白入口',links:[{name:'短期鸿蒙应用信息申报',url:'https://doc.weixin.qq.com/sheet/e3_AA4AoAaDACcfNZgxIRyQQ0M5xohSA?scode=AJEAIQdfAAodJOAdC6AVgAbgYtAMA&tab=BB08J2'}],keywords:['鸿蒙','HarmonyOS','鸿蒙应用','鸿蒙推广']},
+{id:78,section:'开白提报文档',title:'消息订阅客户灰度开白收集表',category:'API/消息订阅',handler:'',status:'',notes:'Marketing API开发者平台新增订阅服务产品模块通知',links:[{name:'消息订阅客户灰度开白收集表',url:'https://doc.weixin.qq.com/sheet/e3_AaAAIAafAIQCNLiiVVhQRR3m4NnU7?scode=AJEAIQdfAAolk255DbAQIAOAYtAGo&tab=BB08J2'}],keywords:['消息订阅','API','灰度','订阅服务']},
+{id:79,section:'开白提报文档',title:'小游戏SDK分渠结果下发配置申请表',category:'SDK/分渠',handler:'alexansong(宋博维)',status:'',notes:'分渠结果下发，后续找antizhu',links:[{name:'小游戏SDK分渠结果下发配置申请表',url:'https://doc.weixin.qq.com/smartsheet/s3_AVAAfAbuAHMFih02WRmQEaZpcUVkr?scode=AJEAIQdfAAoQKUfvpdANgA7gZHACg&tab=q979lj'}],keywords:['SDK','分渠','分渠结果','对账','宋博维']},
+{id:80,section:'开白提报文档',title:'游戏安卓SDK对账文件模板',category:'SDK/对账',handler:'alexansong(宋博维)',status:'',notes:'APP对账运营收集',links:[{name:'家乡-游戏安卓SDK对账文件模板',url:'https://doc.weixin.qq.com/sheet/e3_ANgA7gZHACgCNdVmk1FjsTyabQo2k?scode=AJEAIQdfAAog1PIcq9ANgA7gZHACg&tab=BB08J2'}],keywords:['SDK','对账','安卓','对账文件','宋博维']},
+{id:81,section:'开白提报文档',title:'视频号招募任务行业商机收集',category:'互选/招募',handler:'',status:'',notes:'视频号招募任务，请联系销售填写',links:[{name:'视频号招募任务行业商机收集',url:'https://doc.weixin.qq.com/sheet/e3_AX4A3Qb_AAYCNngBD1RzqQqWs0DUG?scode=AJEAIQdfAAod4CfGx8AX4A3Qb_AAY&newPad=1&newPadType=clone&tab=BB08J2'}],keywords:['互选','招募任务','视频号招募']},
+{id:82,section:'开白提报文档',title:'互选按自然播放量结算模式x广告主内测开白',category:'互选/CPM',handler:'irisazhang(张怡)',status:'',notes:'CPM下单模式开白。2025年12月24日全量上线',links:[{name:'互选按自然播放量结算模式x广告主内测开白',url:'https://doc.weixin.qq.com/sheet/e3_AX4A3Qb_AAYCNuVQhbRPBQPe60SDP?scode=AJEAIQdfAAoSMMmlFwAX4A3Qb_AAY&tab=BB08J2'}],keywords:['互选','CPM','自然播放','张怡']},
+{id:83,section:'开白提报文档',title:'游戏行业配置变更提报表',category:'配置',handler:'',status:'',notes:'api开白是指不接SDK用api上传。要总监审批',links:[{name:'游戏行业配置变更提报表',url:'https://doc.weixin.qq.com/sheet/e3_AT8AXwbPALYCNoi0hpthkSHqkVDF7?scode=AJEAIQdfAAolLYEkRAAbwAMAb2AF4&tab=jf22ja'}],keywords:['配置变更','api开白','配置提报']},
+{id:84,section:'开白提报文档',title:'IOS SDK数据直接归因',category:'SDK/iOS',handler:'ricszhang(张朔)',status:'',notes:'填报申请。sdk归因相关',links:[{name:'游戏行业配置变更提报表',url:'https://doc.weixin.qq.com/sheet/e3_AT8AXwbPALYCNoi0hpthkSHqkVDF7?scode=AJEAIQdfAAoTLpMnMqAZAAsAaSANQ&tab=tqipwy'}],keywords:['SDK','iOS','归因','iOS','SDK','张朔']},
+{id:85,section:'开白提报文档',title:'分桶迁移申请表',category:'分桶',handler:'',status:'',notes:'分桶申请',links:[{name:'分桶迁移申请表',url:'https://doc.weixin.qq.com/sheet/e3_AQAARwbUAOMCNvV0kTTLCT0aNsarP?scode=AJEAIQdfAAoqnk8rL0AQAARwbUAOM&tab=BB08J2'}],keywords:['分桶','迁移','分桶申请']},
+{id:86,section:'开白提报文档',title:'工作台视频号授权',category:'工作台/视频号',handler:'lyneeliu(刘念)',status:'',notes:'客户工作台-资产-微信生态管理开白。支持业务单元ID',links:[{name:'投放指引-工作台视频号授权',url:'https://doc.weixin.qq.com/doc/w3_AQoAwgYYAEACNmmujvZ2vToitrmqw?scode=AJEAIQdfAAop20uac7AZAAsAaSANQ'}],keywords:['工作台','视频号','授权','刘念']},
+{id:87,section:'开白提报文档',title:'公众号招募任务开白报名表',category:'互选/公众号',handler:'katyzhu(朱可芯)',status:'',notes:'公众号招募',links:[{name:'公众号招募任务开白报名表',url:'https://doc.weixin.qq.com/sheet/e3_AX0ArgaLAKoCN0nyLn5j2SbW3UhSC?scode=AJEAIQdfAAoZXqZmlnAX0ArgaLAKo&tab=BB08J2'}],keywords:['互选','公众号','招募','朱可芯']},
+{id:88,section:'开白提报文档',title:'智投混变ROI',category:'智投/混变',handler:'duffyyzdu(杜永志)',status:'',notes:'这个功能已经暂停加白了，线上仅维护',links:[],keywords:['智投','混变ROI','混变','杜永志']},
+{id:89,section:'开白提报文档',title:'试玩时长加长实验信息收集',category:'试玩',handler:'siyuantang(汤思源)',status:'',notes:'可以但是只持续到本周五最后一天加白。一个集团最多10个账户',links:[{name:'试玩时长加长实验信息收集',url:'https://doc.weixin.qq.com/sheet/e3_AHIA5waBACcCNQdJVDYKwS4mVqJCk?scode=AJEAIQdfAAofrenHF1AHIA5waBACc&tab=o83ykv'}],keywords:['试玩','试玩时长','汤思源']},
+{id:90,section:'开白提报文档',title:'激励直玩项目文档2025',category:'直玩',handler:'siyuantang(汤思源)',status:'已全量',notes:'IAP直玩广告改造。集团维度每天20个名额。现在支持IAP游戏开白',links:[{name:'激励直玩项目文档2025',url:'https://doc.weixin.qq.com/sheet/e3_AXYA-Aa4AKoCNCpaGQezhT8S04Ns0?scode=AJEAIQdfAAoEuZgxdUAHIA5waBACc&tab=kuw801'}],keywords:['直玩','激励直玩','IAP直玩','汤思源']},
+{id:91,section:'开白提报文档',title:'广告版位准入信息（黑白名单配置）',category:'版位',handler:'',status:'',notes:'版位开白找人，如mobuni_medical',links:[{name:'广告版位准入信息',url:'https://doc.weixin.qq.com/sheet/e3_m_UVzdndjXppGT?scode=AJEAIQdfAAoXimLJrGANgA7gZHACg&tab=ii9h07'}],keywords:['版位','版位开白','版位准入','黑白名单']},
+{id:92,section:'开白提报文档',title:'搜索直投3.0引客项目',category:'搜索/直投3.0',handler:'biancahuang(黄许俊安)',status:'已全量',notes:'2026.3.27全量游戏行业',links:[{name:'搜索直投3.0引客项目文档',url:'https://doc.weixin.qq.com/sheet/e3_AW0ATQaYAJgCNsM0quTkORXyFdkH5?scode=AJEAIQdfAAoniPjnnvARwARgb5AOA&tab=6hf64n'}],keywords:['搜索','直投3.0','搜索直投','黄许俊安']},
+{id:93,section:'开白提报文档',title:'原生内容推广增加小游戏监测链接',category:'监测链接',handler:'',status:'',notes:'开白提报',links:[{name:'开白提报-原生内容推广增加小游戏监测链接',url:'https://doc.weixin.qq.com/sheet/e3_AQYA6AZiAOUCNRp0Ws1XUQrmSmZ4k?scode=AJEAIQdfAAosAxijaCANgA7gZHACg&tab=BB08J2'}],keywords:['监测链接','原生内容','监测']},
+{id:94,section:'开白提报文档',title:'创意指纹badcase提报',category:'创意/指纹',handler:'群反馈',status:'',notes:'创意指纹badcase',links:[{name:'创意指纹badcase提报',url:'https://doc.weixin.qq.com/sheet/e3_AEUAIQaCACcCNT4Et84i0RGSoG9py?scode=AJEAIQdfAAo5igJnQAAcwADgbWANw&tab=bqzrhd'}],keywords:['创意指纹','badcase','重复组件','判重']},
+{id:95,section:'开白提报文档',title:'智投朋友圈视频号版位提价客户名单开白',category:'智投/提价',handler:'felixchyiqi(齐雯轩)',status:'',notes:'内容AIM+小游戏优选版位提价功能。需调整深层出价，比如原始ROI出价12%，1.2倍后按12%/1.2=10%来跑。浅层不作用',links:[{name:'智投朋友圈视频号版位提价客户名单开白',url:'https://doc.weixin.qq.com/sheet/e3_AUwAtwZmAKQ9SlaQOIkS8mL9LVnMA?scode=AJEAIQdfAAoCP2YhOSAXoACwZXANA&tab=652lv0'}],keywords:['智投','提价','版位提价','齐雯轩']},
+{id:96,section:'开白提报文档',title:'智投nobid',category:'智投/noBid',handler:'suetian(田立敏)',status:'',notes:'目前智投nobid放量80%，0-19没有放',links:[{name:'AIM+-nobid产品文档',url:'https://doc.weixin.qq.com/doc/w3_AA4AuQY3ACkCNtQwCpVBTSzi759JZ?scode=AJEAIQdfAAovqvokM7AA4AuQY3ACk'}],keywords:['智投','nobid','noBid','NOBID','田立敏']},
+{id:97,section:'开白提报文档',title:'朋友圈轮播三图、三视频',category:'版位/朋友圈',handler:'',status:'',notes:'需要开白',links:[{name:'朋友圈竞价轮播三图、轮播三视频投放指引',url:'https://docs.qq.com/doc/DUFhjYXFNV2dvVXBw?u=edab1073c4774599a320d72cfd542552&nlc=1'}],keywords:['朋友圈','轮播','三图','三视频']},
+// ===== 指引文档 =====
+{id:98,section:'指引文档',title:'腾讯广告投放提升百宝箱-2025',category:'投放指引',handler:'',status:'',notes:'投放百宝箱',links:[{name:'投放提升百宝箱-2025',url:'https://doc.weixin.qq.com/sheet/e3_ACQATgYGACkmIg4F2ioR8O48jUWkB?scode=AJEAIQdfAAo3ZTC3pdACQATgYGACk&tab=njmciq'}],keywords:['百宝箱','投放','指引','投放指引']},
+{id:99,section:'指引文档',title:'行业互选百宝箱',category:'互选指引',handler:'',status:'',notes:'互选百宝箱',links:[{name:'行业互选百宝箱',url:'https://doc.weixin.qq.com/sheet/e3_Af4ARQZxAKICN3AL5Mt1SSCC1qHgf?scode=AJEAIQdfAAoVEIy2FIANgA7gZHACg&tab=r0zdbr'}],keywords:['互选','百宝箱','互选指引']},
+{id:100,section:'指引文档',title:'广告转化数据回传治理细则',category:'归因/数据',handler:'',status:'',notes:'数据回传治理',links:[{name:'广告转化数据回传治理细则',url:'https://doc.weixin.qq.com/doc/w3_AR0AJAbjACcyhXyXtcYSvi2IFqMBy?scode=AJEAIQdfAAoCZap6wkAfUANgZrABU'}],keywords:['数据回传','转化数据','回传治理']},
+{id:101,section:'指引文档',title:'微信视频号原生广告竞价投放指引',category:'视频号/投放',handler:'',status:'',notes:'新增能力：单视频号批量授权至多账户',links:[{name:'微信视频号原生广告（竞价）投放指引',url:'https://doc.weixin.qq.com/doc/w3_AHUAxAaCACcOGixFcsNSJmLmNZ8ZF?scode=AJEAIQdfAAoEutj5nOACYACgZ4ACc'}],keywords:['视频号','原生广告','投放指引','竞价']},
+{id:102,section:'指引文档',title:'新游预约投放指引',category:'新游',handler:'',status:'',notes:'新游预约',links:[{name:'新游预约投放指引2024版',url:'https://docs.qq.com/doc/DUWpSU1ZxamRwV3ZH?dver=&nlc=1'}],keywords:['新游','预约','新游预约']},
+{id:103,section:'指引文档',title:'微信小游戏PC流量竞价投放指引',category:'PC/投放',handler:'',status:'',notes:'小游戏PC投放',links:[{name:'微信小游戏PC流量竞价投放指引',url:'https://docs.qq.com/doc/DUGJFdmhQanhYZ29L'}],keywords:['PC','小游戏','PC投放','PC流量']},
+{id:104,section:'指引文档',title:'新版营销链路创建流程指南-游戏行业',category:'营销链路',handler:'',status:'',notes:'小游戏新链路',links:[{name:'新版营销链路创建流程指南-游戏行业',url:'https://doc.weixin.qq.com/doc/w3_AUkA2Qb2AEQP2Gr1PFgS36uV18ZnY?scode=AJEAIQdfAAoWi5IJUaALoAjAaCACc'}],keywords:['营销链路','新链路','链路创建']},
+{id:105,section:'指引文档',title:'微信小游戏腾讯广告SDK方案',category:'SDK',handler:'',status:'',notes:'小游戏SDK',links:[{name:'微信小游戏腾讯广告SDK方案',url:'https://doc.weixin.qq.com/doc/w3_AE8AdwaBACc10mv9K4kQnCtymXQNd?scode=AJEAIQdfAAo0KUce01ACgACgZ4ACc'}],keywords:['SDK','小游戏SDK','SDK方案']},
+{id:106,section:'指引文档',title:'微信小游戏试玩能力全面升级',category:'试玩',handler:'',status:'',notes:'激励试玩广告',links:[{name:'微信小游戏试玩能力全面升级',url:'https://mp.weixin.qq.com/s/OAgAj2zMoeRlYpGn3YVcPg'}],keywords:['试玩','激励试玩','试玩广告']},
+{id:107,section:'指引文档',title:'直播&视频号广告推广-投放操作指引',category:'视频号/直播',handler:'',status:'',notes:'直播投放指引汇总',links:[{name:'直播&视频号广告推广-投放操作指引',url:'https://doc.weixin.qq.com/doc/w3_APwAnQbDAK4yOFbDU1PSJKwFv0xWX?scode=AJEAIQdfAAo6xinvVw'}],keywords:['直播','视频号','直播SOP','投放指引']},
+{id:108,section:'指引文档',title:'全自动出价COSTCAP控制成本上限产品投放指引',category:'兜底/成本',handler:'',status:'',notes:'常规日常投放的NOBID兜底系数配置将于本周五暂停支持，后续需引导客户开通控制成本上限测试白名单替代',links:[{name:'全自动出价COSTCAP控制成本上限产品投放指引',url:'https://doc.weixin.qq.com/doc/w3_AagA7QZjAMMnCzcmPD1SRm1djFcTM?scode=AJEAIQdfAAou6pnNqpAUwAtwZmAKQ'}],keywords:['兜底','成本上限','COSTCAP','全自动出价','NOBID']},
+{id:109,section:'指引文档',title:'各版位尺寸介绍文档',category:'版位',handler:'',status:'',notes:'版位尺寸',links:[{name:'各版位尺寸介绍',url:'https://support.e.qq.com/detail?cid=3694&pid=7240'}],keywords:['版位','尺寸','版位尺寸']},
+{id:110,section:'指引文档',title:'服务商开户操作指引',category:'开户',handler:'',status:'',notes:'IEG内部服务商开户',links:[{name:'IEG内部服务商开户操作指引',url:'https://doc.weixin.qq.com/doc/w3_m_AhGbriQyWeUt?scode=AJEAIQdfAAowxcyCAyAEMABQY5ACg'}],keywords:['开户','服务商','服务商开户']},
+{id:111,section:'指引文档',title:'腾讯内部子客账户开户指引',category:'开户',handler:'',status:'',notes:'子客开户',links:[{name:'腾讯内部子客账户开户指引',url:'https://doc.weixin.qq.com/doc/w3_ACQA0QaFACkiKq5Cry7TgShc7OdlV?scode=AJEAIQdfAAotJ1q6hEACQA0QaFACk'}],keywords:['开户','子客','子客开户']},
+{id:112,section:'指引文档',title:'IVR充值及消耗流程文档',category:'资金/充值',handler:'',status:'',notes:'账户充值',links:[{name:'IVR充值及消耗流程文档',url:'https://doc.weixin.qq.com/slide/p3_AJ0AhwbDAK4gzx8povHSoq2FZRYD8?scode=AJEAIQdfAAo029vb7OAJ0AhwbDAK4'}],keywords:['充值','资金','IVR']},
+{id:113,section:'指引文档',title:'安卓渠道包上传及更新流程',category:'渠道包',handler:'',status:'',notes:'IEG飞鹰渠道包流程',links:[{name:'安卓渠道包上传及更新流程',url:'https://doc.weixin.qq.com/doc/w3_m_ZJWhBzvNTkXc?scode=AJEAIQdfAAoxEc000YAMkAZwatACg'}],keywords:['渠道包','飞鹰','安卓','渠道包上传']},
+{id:114,section:'指引文档',title:'微信小游戏一包多发指引',category:'小游戏/分包',handler:'',status:'',notes:'一包多发',links:[{name:'微信小游戏一包多发指引',url:'https://doc.weixin.qq.com/doc/w3_AN4A4QYkACkASdldDrNT9KiAcmcvF?scode=AJEAIQdfAAo3M78QS6AVgAbgYtAMA'}],keywords:['一包多发','分包','渠道号','小游戏']},
+{id:115,section:'指引文档',title:'沉默唤起-付费ROI投放指引',category:'沉默唤起',handler:'',status:'',notes:'沉默唤起付费ROI',links:[{name:'沉默唤起-付费ROI投放指引',url:'https://doc.weixin.qq.com/doc/w3_AGsAwwYNACoFyJ0da1rRg0dZmCLcJ?scode=AJEAIQdfAAo0uwoOLMANgA7gZHACg'}],keywords:['沉默唤起','付费ROI','沉默']},
+{id:116,section:'指引文档',title:'小游戏跑量智投产品对客使用文档',category:'智投/投放',handler:'',status:'',notes:'小游戏智投产品',links:[{name:'小游戏跑量智投产品对客使用文档',url:'https://doc.weixin.qq.com/doc/w3_ASsAWgYkAOEZHjDYWkhTACW8Adwl8?scode=AJEAIQdfAAoTP1xkXhAUwAtwZmAKQ'}],keywords:['智投','跑量','智能投放','产品使用']},
+{id:117,section:'指引文档',title:'小游戏智投-7日付费ROI',category:'智投/7日ROI',handler:'',status:'',notes:'7日付费ROI',links:[{name:'小游戏智投-7日付费ROI',url:'https://doc.weixin.qq.com/doc/w3_ASsAWgYkAOECNJmCc70tTQiGflr6k?scode=AJEAIQdfAAoxJgpShIANgA7gZHACg'}],keywords:['智投','7日ROI','7R','付费ROI']},
+{id:118,section:'指引文档',title:'行业审核运营',category:'审核',handler:'',status:'',notes:'行业审核运营对接',links:[{name:'行业审核运营',url:'https://doc.weixin.qq.com/sheet/e3_ALgAXwZ2ACc3S82p9NPSX2VKhUs3E?scode=AJEAIQdfAAo1a7mAvHALgAXwZ2ACc&tab=BB08J2'}],keywords:['审核','审核运营','审核对接']},
+{id:119,section:'指引文档',title:'游戏审核处罚申诉',category:'审核/处罚',handler:'',status:'',notes:'处罚申诉撤出',links:[{name:'游戏-审核处罚申诉',url:'https://doc.weixin.qq.com/sheet/e3_AK8AaAY1ACoUC3t3xDbQ5GcycGeoz?scode=AJEAIQdfAAo1MdRu0MAR8AjAYfAII&version=4.1.32.6005&platform=win&tab=juvfq4'}],keywords:['审核','处罚','申诉','处罚申诉']},
+{id:120,section:'指引文档',title:'APP备案指引FAQ',category:'审核/备案',handler:'',status:'',notes:'APP备案',links:[{name:'APP备案指引FAQ',url:'https://doc.weixin.qq.com/doc/w3_AZ8AHQafAIQmm1SiUeaSzGVOErILU?scode=AJEAIQdfAAovpbuoXjAZ8AHQafAIQ&version=4.1.9.6012&platform=win'}],keywords:['备案','APP备案','工信部','备案名称']},
+{id:121,section:'指引文档',title:'APP备案更包白名单',category:'审核/备案',handler:'',status:'',notes:'白名单申请条件：1.客户近1月日均消耗2w以上 2.客户需提供备案申请中的截图 3.后验：客户自提及白名单起10个工作日内需确保备案完成',links:[{name:'APP备案评估记录表（内部）',url:'https://doc.weixin.qq.com/sheet/e3_AZ8AHQafAIQuRE0YN7IRTOxURbqzY?scode=AJEAIQdfAAo5b0491EAZ8AHQafAIQ&tab=zi47g0'}],keywords:['备案','更包','备案白名单']},
+{id:122,section:'指引文档',title:'Apk包隐私检测指引',category:'审核/合规',handler:'',status:'',notes:'合规隐私协议',links:[{name:'Apk包隐私检测指引',url:'https://doc.weixin.qq.com/doc/w3_AZ0ASgYgANwM2gdMHIOSdq0eXYoKb?scode=AJEAIQdfAAownLFHx8AZ0ASgYgANw&version=4.1.3.6112&platform=win'}],keywords:['隐私','合规','隐私检测','Apk']},
+{id:123,section:'指引文档',title:'IEG机审策略配置',category:'审核/机审',handler:'',status:'',notes:'IEG机审账户提报',links:[{name:'IEG机审策略配置（新增账户主体）',url:'https://doc.weixin.qq.com/sheet/e3_ANgA7gZHACgKuMkmgQvRk25SicM6q?scode=AJEAIQdfAAocArAeeMANgA7gZHACg&tab=BB08J2'}],keywords:['机审','IEG机审','机审策略']},
+{id:124,section:'指引文档',title:'游戏大推信息收集',category:'审核/大推',handler:'',status:'',notes:'大推信息',links:[{name:'游戏-大推信息收集',url:'https://doc.weixin.qq.com/sheet/e3_AZ0ASgYgANwlKXsIbOYQaC3cdrnt1?scode=AJEAIQdfAAojRIAjCuAZ0ASgYgANw&tab=BB08J2'}],keywords:['大推','大推信息']},
+{id:125,section:'指引文档',title:'游戏行业客户分层',category:'客户分层',handler:'',status:'',notes:'客户分层查看审核优先级，仅行业经理查看',links:[{name:'游戏行业客户分层',url:'https://doc.weixin.qq.com/sheet/e3_ARgA5gaRABweZ3lEXLoR2uP5TD5rT?scode=AJEAIQdfAAoAjWmeTyASQAEwaMADE&tab=py7vgi'}],keywords:['客户分层','分层','保温箱']},
+{id:126,section:'指引文档',title:'投放平台问题分发',category:'找人/提单',handler:'',status:'',notes:'不清楚问题找哪个群找谁，先看问题分发表',links:[{name:'投放平台问题分发',url:'https://doc.weixin.qq.com/sheet/e3_AVQAfQbDAAgxNBUHa87RHKxm9VYWY?scode=AJEAIQdfAAov1cSHmZAVQAfQbDAAg&tab=BB08J2'}],keywords:['提单','找人','问题分发','找人地图']},
+{id:127,section:'指引文档',title:'网赚广告审核规则强化培训',category:'审核/网赚',handler:'',status:'',notes:'严把关口',links:[{name:'严把关口：网赚广告审核规则强化培训',url:'https://doc.weixin.qq.com/doc/w3_ALsAmAYIACkCNagQzbrigSNibN27N?scode=AJEAIQdfAAoukrxzCFANgA7gZHACg'}],keywords:['网赚','审核规则','审核培训']},
+{id:128,section:'指引文档',title:'行二审核需求提报',category:'审核/提报',handler:'',status:'',notes:'审核尺度、规则、准入、产品等提报上升',links:[{name:'行二审核需求提报',url:'https://doc.weixin.qq.com/sheet/e3_AJUAdAacAAY5ZYR9xyuS7uKb8v60o?scode=AJEAIQdfAAoodrbmgSATcABQYFADE&tab=yukf78'}],keywords:['审核','提报','审核需求','拒审提报']},
+{id:129,section:'指引文档',title:'无关联&模糊弱化&低质混剪对外规则',category:'审核/素材规则',handler:'',status:'',notes:'主要卡控：无推广目的&无关联、模糊弱化主推业务、低质混剪视频、无关联吸睛-视频号',links:[{name:'无关联&模糊弱化&低质混剪对外规则',url:'https://doc.weixin.qq.com/sheet/e3_AIIADAZ2ACcCNzvCbPdMsSlqqEq9I?scode=AJEAIQdfAAo3SPgPizAWkAbwaeAPI&tab=BB08J2'}],keywords:['无关联','模糊弱化','低质混剪','素材规则','审核规则']},
+{id:130,section:'指引文档',title:'审核助手自助FAQ',category:'审核',handler:'',status:'',notes:'审核小助手',links:[{name:'小助手自助FAQ',url:'https://doc.weixin.qq.com/doc/w3_ALgAXwZ2ACcYftwQOJSTQiJ9soNru?scode=AJEAIQdfAAo1sFxusXANgA7gZHACg'}],keywords:['审核','FAQ','审核助手']},
+{id:131,section:'指引文档',title:'AMS应收流程指引',category:'资金/应收',handler:'',status:'',notes:'新授信代理申请、竞价临时额度、合约信用额度、信用金划转、赠送金划转、现金划转、现金充值退款、账期合同签署等',links:[{name:'AMS应收流程指引',url:'https://doc.weixin.qq.com/sheet/e3_AHoAjAZ3ACotwRbJW0GQzKI44k3IN?scode=AJEAIQdfAAoHfPl0LjANgA7gZHACg&tab=BB08J2'}],keywords:['资金','应收','充值','划转','信用金']},
+{id:132,section:'指引文档',title:'侵权投诉申诉流程',category:'审核/侵权',handler:'',status:'',notes:'侵权投诉有两个方式：1.通过投诉指引邮件投诉侵权 2.在对应的视频号广告里点击投诉',links:[{name:'腾讯广告投诉指引（对外）',url:'https://doc.weixin.qq.com/doc/w3_m_SkLvyyABTxmT?scode=AJEAIQdfAAov21doD1ASQAEwaMADE'}],keywords:['侵权','投诉','侵权投诉','申诉']},
+{id:133,section:'指引文档',title:'素材侵权自证流程',category:'审核/侵权',handler:'',status:'',notes:'后续出现素材侵权问题，腾讯平台会直接发送给广告主由广告主自行提供自证，省去中间流程',links:[{name:'广告主邮箱收集',url:'https://doc.weixin.qq.com/forms/AJEAIQdfAAoAPMAOwaQAFgCNNoBUxSLyf?page=1'}],keywords:['侵权','素材侵权','自证','侵权自证']},
+{id:134,section:'指引文档',title:'计量处罚规则',category:'审核/处罚',handler:'',status:'',notes:'计量处罚正式上线，4月1日起正式执行',links:[{name:'计量处罚规则',url:'https://support.e.qq.com/detail?cid=4848&pid=13079'}],keywords:['处罚','计量处罚','处罚规则']},
+{id:135,section:'指引文档',title:'腾讯广告门禁策略触发的场景介绍',category:'门禁',handler:'',status:'',notes:'门禁策略',links:[{name:'门禁策略触发的场景介绍',url:'https://doc.weixin.qq.com/doc/w3_AA4AuQY3ACkCNIas7HlLHToelmx2x?scode=AJEAIQdfAAoIGPfqfvANgA7gZHACg'}],keywords:['门禁','门禁策略']},
+{id:136,section:'指引文档',title:'安卓SDK归因升级',category:'SDK/安卓',handler:'',status:'',notes:'APP安卓SDK归因将于9.30全量，辛苦尽快安排升级',links:[{name:'游戏行业安卓SDK归因升级--对客说明',url:'https://doc.weixin.qq.com/doc/w3_AVMAngbSACYCNobkUJonZQACXPGRP?scode=AJEAIQdfAAobkHHbwHAVMAngbSACY'}],keywords:['SDK','安卓SDK','归因升级']},
+{id:137,section:'指引文档',title:'iOS SDK强制接入',category:'SDK/iOS',handler:'',status:'',notes:'安卓SDK和iOS SDK指引',links:[{name:'腾讯广告-游戏行业安卓SDK开发指引',url:'https://docs.qq.com/doc/DU29kS3Jsd05yWUxO?nlc=1'}],keywords:['SDK','iOS','SDK','预归因']},
+{id:138,section:'指引文档',title:'IAA微信小游戏行业介绍与投放指引2025',category:'IAA/投放',handler:'',status:'',notes:'IAA投放指引',links:[{name:'IAA微信小游戏行业介绍与投放指引2025',url:'https://doc.weixin.qq.com/doc/w3_AA4AhAbdAFwVWRIg87OQz6Z0JcOw8?scode=AJEAIQdfAAoHmX2F0eAbAAiQaZAB4'}],keywords:['IAA','投放指引','IAA投放']},
+{id:139,section:'指引文档',title:'互选开白流程汇总',category:'互选',handler:'',status:'',notes:'内部文档勿对外。互选订单退款：超过3天不再支持0赔付',links:[{name:'互选开白流程汇总',url:'https://doc.weixin.qq.com/doc/w3_AdoAdwYlADcS2jq7b0OTZSIgEuCxH?scode=AJEAIQdfAAoDMIJ7QUANgA7gZHACg'}],keywords:['互选','开白','退款','0赔付']},
+{id:140,section:'指引文档',title:'智能投放新版功能与加白方式说明',category:'智投/功能',handler:'',status:'',notes:'智投新版功能汇总',links:[{name:'智能投放新版功能与加白方式说明',url:'https://doc.weixin.qq.com/doc/w3_ATsAHQafAIQCNUPicLIceS400sIXW?scode=AJEAIQdfAAoYeVLV85ACQATgYGACk'}],keywords:['智投','智能投放','加白方式','新版功能']},
+// ===== 找人找群指引 =====
+{id:141,section:'找人找群指引',title:'开户催复审',category:'开户',handler:'',status:'',notes:'开户催复审、资产包催复审都填这个表等结果。对结果有疑问私聊工单处理人',links:[{name:'开户复审系统',url:'https://account-appeal-management-6izs02sq.app.with.woa.com/'}],keywords:['开户','催复审','开户复审','资产包']},
+{id:142,section:'找人找群指引',title:'常规素材催复审',category:'审核/素材',handler:'lvzhao(赵履彬)',status:'',notes:'常规素材催复审，群：【内容消费】游戏中心-常规审核问题沟通群',links:[],keywords:['素材','催复审','素材审核','赵履彬']},
+{id:143,section:'找人找群指引',title:'合约催复审',category:'审核/合约',handler:'momoyan(严欣)',status:'',notes:'合约催复审，群：游戏+软件工具+小说合约审核',links:[],keywords:['合约','催复审','合约审核','严欣']},
+{id:144,section:'找人找群指引',title:'行业分桶/4+M问题反馈',category:'分桶',handler:'jinxqchen(陈倩)',status:'',notes:'行业分桶/4+M问题，群：【固定】行业分桶/4+M相关问题沟通群',links:[],keywords:['分桶','4+M','分桶问题','陈倩']},
+{id:145,section:'找人找群指引',title:'开发者相关-MKT API',category:'开发者',handler:'',status:'',notes:'常规催审、开发者信息咨询。每周有值班人员。对接研发可以找xuzha(查旭)。群：MKT API应用审核&频次调整加急',links:[],keywords:['开发者','API','MKT','API','催审']},
+{id:146,section:'找人找群指引',title:'授权系统问题',category:'开发者',handler:'sethesliu(刘赛)',status:'',notes:'授权系统，群：【固定群】授权系统问题',links:[],keywords:['授权','开发者','授权系统','刘赛']},
+{id:147,section:'找人找群指引',title:'在线预览问题排查',category:'联调',handler:'vickiewei(韦琪丽)',status:'',notes:'联调解决刷不到广告的问题，群：在线预览问题排查【固定群】',links:[],keywords:['联调','在线预览','刷不到广告','韦琪丽']},
+{id:148,section:'找人找群指引',title:'互选催复审',category:'互选/审核',handler:'',status:'',notes:'两个群客户诉求不清楚填哪个表解决可以先都填。群：【互选审核】催审复审沟通1群、游戏中心【互选二次加热】审核沟通群',links:[{name:'互选广告催复审提报',url:'https://doc.weixin.qq.com/forms/AJEAIQdfAAoAVQAgAYUANQTMZEB0x6S8f'}],keywords:['互选','催复审','互选审核','二推审核']},
+{id:149,section:'找人找群指引',title:'素材/组件相似度问题反馈',category:'创意/指纹',handler:'suetian(田立敏)',status:'',notes:'填报badcase信息后@反馈，符合即可赦免。群：【线上咨询】创意素材/组件相似度群',links:[{name:'创意指纹badcase提报',url:'https://doc.weixin.qq.com/sheet/e3_AEUAIQaCACcCNT4Et84i0RGSoG9py?scode=AJEAIQdfAAojrdf91kAJIA7gbMACk&tab=bqzrhd'}],keywords:['素材','相似度','创意指纹','组件拦截','田立敏']},
+{id:150,section:'找人找群指引',title:'搜索直投3.0',category:'搜索',handler:'',status:'',notes:'直投3.0二期引客群',links:[],keywords:['搜索','直投3.0','搜索直投']},
+{id:151,section:'找人找群指引',title:'转化回传异常排查',category:'归因/回传',handler:'',status:'',notes:'群：【仓颉组】转化回传异常排查',links:[],keywords:['回传','转化回传','异常','数据回传']},
+{id:152,section:'找人找群指引',title:'客户工作台问题',category:'工作台',handler:'AMS客户工作台助手',status:'',notes:'群：【客户工作台】行业沟通群、【新工作台】游戏行业沟通',links:[],keywords:['工作台','工作台问题','客户工作台']},
+{id:153,section:'找人找群指引',title:'账户受限/红线治理',category:'账户',handler:'linkyxu(徐凌锦)',status:'',notes:'群：账户治理策略咨询群',links:[],keywords:['账户','受限','红线','治理','徐凌锦']},
+{id:154,section:'找人找群指引',title:'主线包卡归因检测',category:'归因/主线包',handler:'tyroneliu(刘晗)',status:'',notes:'主线包长时间数据上报检测检测中，反馈重推。群：apk归因检测-问题反馈群',links:[],keywords:['归因','主线包','归因检测','刘晗']},
+{id:155,section:'找人找群指引',title:'创意准备中',category:'创意',handler:'',status:'',notes:'如果提单排查广告发现是创意准备中可以群内反馈。群：创意状态资源准备中(19)问题处理',links:[],keywords:['创意','准备中','创意状态']},
+{id:156,section:'找人找群指引',title:'外链开白',category:'外链',handler:'nathancchen(陈楠)',status:'',notes:'填报表格后@处理。群：搜狗大直投x行二外链下载配置群',links:[{name:'行二外链白名单申请提报',url:'https://doc.weixin.qq.com/sheet/e3_AUsAsQaRAC8kDzB56BdSciqEoylEb?scode=AJEAIQdfAAo2LKGEqrAS8AAwb7ACo&tab=9qzx5w'}],keywords:['外链','外链开白','陈楠']},
+{id:157,section:'找人找群指引',title:'主线包相关问题',category:'主线包',handler:'happyzzhang(张硕)',status:'',notes:'主线包相关问题包括删包流程。群：【广告包应用管理平台】线上问题反馈内部群',links:[{name:'apk包删除操作流程(新版)',url:'https://doc.weixin.qq.com/doc/w3_ABIA4QaDACceKJo6TnQTJ0ZggOcJP?scode=AJEAIQdfAAoISoKfEXABIA4QaDACc'}],keywords:['主线包','删包','应用管理','张硕']},
+{id:158,section:'找人找群指引',title:'应用宝渠道包',category:'渠道包',handler:'',status:'',notes:'如何反馈看群公告。群：AMS-应用宝渠道包对接反馈',links:[],keywords:['渠道包','应用宝','渠道包反馈']},
+{id:159,section:'找人找群指引',title:'广告调整不生效-门禁',category:'门禁',handler:'suetian(田立敏)',status:'',notes:'广告设置导致的调整报错不生效反馈。群：门禁CASE提报专项跟进群',links:[{name:'门禁策略触发的场景介绍',url:'https://doc.weixin.qq.com/doc/w3_AA4AuQY3ACkCNIas7HlLHToelmx2x?scode=AJEAIQdfAAoNS6CTU9AA4AuQY3ACk'}],keywords:['门禁','不生效','调整报错','田立敏']},
+{id:160,section:'找人找群指引',title:'游戏资质审核不通过',category:'审核/资质',handler:'shuifenglin(林水丰)',status:'',notes:'资质与投放应用不一致。群：游戏资质审核不通过',links:[],keywords:['资质','审核','资质不一致','林水丰']},
+{id:161,section:'找人找群指引',title:'官方落地页问题排查',category:'落地页',handler:'',status:'',notes:'群：官方落地页产品运营群，找处理人看群公告',links:[],keywords:['落地页','官方落地页','落地页问题']},
+{id:162,section:'找人找群指引',title:'主体复审处罚相关',category:'风控/处罚',handler:'nathancchen(陈楠)',status:'',notes:'及其他处罚也可问。群：游戏风控&行业沟通群',links:[],keywords:['处罚','主体处罚','风控','陈楠']},
+{id:163,section:'找人找群指引',title:'行2合规风控处罚咨询',category:'风控/处罚',handler:'',status:'',notes:'群：【行2合规风控】处罚咨询，找处理人看群公告',links:[],keywords:['处罚','合规','风控','处罚咨询']},
+{id:164,section:'找人找群指引',title:'DMP人群任务/如翼问题',category:'人群/如翼',handler:'RUYI_helper(如翼助手)',status:'',notes:'群：【固定群】DMP人群任务反馈、腾讯广告如翼使用帮助和问题反馈群',links:[],keywords:['人群','DMP','如翼','人群包']},
+{id:165,section:'找人找群指引',title:'工信部应用备案咨询',category:'备案',handler:'',status:'',notes:'群：工信部应用备案咨询群',links:[],keywords:['备案','工信部','备案咨询']},
+{id:166,section:'找人找群指引',title:'搜一搜关键词改写badcase',category:'搜索',handler:'',status:'',notes:'群：改写badcase反馈',links:[],keywords:['搜索','关键词','改写','badcase']},
+{id:167,section:'找人找群指引',title:'转化数据联调工具问题',category:'联调',handler:'转化归因小助手(转化归因服务账号)',status:'',notes:'可群反馈也可以私聊转人工。群：转化数据联调工具问题排查',links:[],keywords:['联调','归因','转化归因','联调问题']},
+{id:168,section:'找人找群指引',title:'游戏标签标注修正',category:'标签',handler:'',status:'',notes:'引导客户填表后群内@值班同学处理。群：【游戏标签标注】标签修正小分队',links:[{name:'游戏特征标签修改申请',url:'https://doc.weixin.qq.com/forms/AJEAIQdfAAoAN8ADwaeACgA05kqyemSzf?page=1#/fill'}],keywords:['标签','标签修改','特征标签','游戏标签']},
+{id:169,section:'找人找群指引',title:'身份验证问题',category:'身份验证',handler:'',status:'',notes:'群：新身份验证流程疑问解答',links:[],keywords:['身份验证','实名','验证']},
+{id:170,section:'找人找群指引',title:'保证金咨询',category:'保证金',handler:'',status:'',notes:'群：【行二-保证金业务咨询群】',links:[],keywords:['保证金','保证金咨询']},
+{id:171,section:'找人找群指引',title:'广告0曝光/掉量/提工单',category:'提单',handler:'v_kaikaiguo(郭凯凯)',status:'',notes:'广告0曝光掉量等可以提工单。不清楚怎么提可以先找郭凯凯',links:[{name:'提工单',url:'https://zhiyan.woa.com/servicedesk/customizeQuery?proj_id=10&tid=367'}],keywords:['0曝光','掉量','提单','工单','郭凯凯']},
+{id:172,section:'找人找群指引',title:'报表问题',category:'报表',handler:'v_ghsong(宋国海)',status:'',notes:'报表问题一般需要提单',links:[{name:'投放&报表&API问题提单流程',url:'https://doc.weixin.qq.com/doc/w3_ABgAxgYPACoedK0ceyQTOmXHx7NXg?scode=AJEAIQdfAAo4xGuXi1AZEA1AafADs'}],keywords:['报表','报表问题','宋国海']},
+{id:173,section:'找人找群指引',title:'技术问题催工单',category:'提单',handler:'v_ghsong(宋国海)',status:'',notes:'涉及技术问题一般引导客户提工单。如需催客户工单让客户提供对应工单ID，先找宋国海定位当前接单人',links:[],keywords:['技术问题','催工单','工单','宋国海']},
+{id:174,section:'找人找群指引',title:'综合找人指路文档',category:'找人',handler:'',status:'',notes:'QA集&找人地图、个人非混元工作指路、2026投放平台产品找人地图、技术支持对接人',links:[{name:'QA集&找人地图',url:'https://doc.weixin.qq.com/sheet/e3_AYUAtwYhAA09YOl7lQrRsKBLWAjzS?scode=AJEAIQdfAAorTt0Oe6AYUAtwYhAA0&version=4.1.32.6015&platform=win&tab=BB08J2'}],keywords:['找人','找人地图','QA集','工作指路']},
+{id:175,section:'找人找群指引',title:'综合找人-各方向对接人',category:'找人',handler:'',status:'',notes:'突破定向：keylocao(曹苓苓)；智投AIGC：lukachung(钟昀祐)、sososong(宋健)；实时竞价：immandyding(丁梦迪)；搜索联盟流量屏蔽：danninglin(林丹宁)；搜索直投X搜一搜：v_kangqixu(许康祺)、siyaoma(马思遥)；搜索直投3.0：biancahuang(黄许俊安)；小游戏智投：martinxchen(陈西)；APP智投：tideli(李明鹏)；优量汇搜索流量：adolphxu(徐航)；小游戏报表：carrieyjwu(吴尹君)；adata指标：saryzhang(张倩)；只有一个tid的case：maxhxzhang(张昊翔)；工作台-游戏资金：claudiafu(付飘云)；归因：siegli(李锡坤)；OG：aidendong(董学良)；试玩：siyuantang(汤思源)；返点返货：ninaliang(梁雨薇)；邮件划转资金：connieyin(尹俪蓉)；IAA行业老师：cathyccheng；API问题：sethesliu(刘赛)；一键起量预算报错：eileenye(叶玲)',links:[],keywords:['找人','对接人','各方向','定向','智投','搜索','归因','OG','试玩','API']},
+];
+
+// ========== 搜索引擎 ==========
+function expandQuery(query) {
+  const terms = [];
+  // 简单中文分词：按2-4字滑动窗口
+  for (let len = 2; len <= Math.min(4, query.length); len++) {
+    for (let i = 0; i <= query.length - len; i++) {
+      terms.push(query.substring(i, i + len));
+    }
+  }
+  // 也保留单字
+  for (let i = 0; i < query.length; i++) {
+    terms.push(query[i]);
+  }
+  // 同义词扩展
+  const expanded = new Set(terms);
+  terms.forEach(t => {
+    if (SYNONYMS[t]) SYNONYMS[t].forEach(s => expanded.add(s));
+  });
+  return [...expanded];
+}
+
+function scoreItem(item, queryTerms) {
+  let score = 0;
+  const allText = (item.title + ' ' + item.category + ' ' + item.handler + ' ' + item.notes + ' ' + item.keywords.join(' ')).toLowerCase();
+  const titleLower = item.title.toLowerCase();
+  const handlerLower = item.handler.toLowerCase();
+  const categoryLower = item.category.toLowerCase();
+
+  queryTerms.forEach(term => {
+    const t = term.toLowerCase();
+    if (titleLower.includes(t)) score += 10;
+    if (categoryLower.includes(t)) score += 6;
+    if (handlerLower.includes(t)) score += 5;
+    if (item.keywords.some(k => k.toLowerCase().includes(t))) score += 4;
+    if (allText.includes(t)) score += 2;
+  });
+  // 多词命中加分
+  const uniqueHits = new Set();
+  queryTerms.forEach(t => {
+    if (allText.includes(t.toLowerCase())) uniqueHits.add(t);
+  });
+  if (uniqueHits.size >= 3) score += 8;
+  if (uniqueHits.size >= 5) score += 12;
+  return score;
+}
+
+function search(query) {
+  if (!query.trim()) return [];
+  const queryTerms = expandQuery(query);
+  const scored = FAQ_DATA.map(item => ({item, score: scoreItem(item, queryTerms)})).filter(x => x.score > 0);
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, 5).map(x => x.item);
+}
+
+// ========== 渲染引擎 ==========
+const chatArea = document.getElementById('chatArea');
+const userInput = document.getElementById('userInput');
+
+function addMsg(type, html) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + type;
+  div.innerHTML = '<div class="bubble">' + html + '</div>';
+  chatArea.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function getStatusClass(s) {
+  if (!s) return '';
+  if (s.includes('取消')) return 'cancel';
+  if (s.includes('全量') || s.includes('有权限')) return 'launched';
+  if (s.includes('问卷')) return 'survey';
+  if (s.includes('进行') || s.includes('已开')) return 'active';
+  return '';
+}
+
+function getStatusLabel(s) {
+  if (!s) return '';
+  if (s.includes('取消')) return '已取消';
+  if (s.includes('全量')) return '已全量';
+  if (s.includes('有权限')) return '有权限';
+  if (s.includes('问卷')) return '问卷提报';
+  return s;
+}
+
+function renderResult(item) {
+  const linksHtml = item.links.map(l => '<a href="' + l.url + '" target="_blank" rel="noopener">' + escHtml(l.name) + '</a>').join('');
+  const statusHtml = item.status ? '<span class="status-tag ' + getStatusClass(item.status) + '">' + escHtml(getStatusLabel(item.status)) + '</span>' : '';
+  const handlerHtml = item.handler ? '<span class="handler-tag">' + escHtml(item.handler) + '</span>' : '';
+  return '<div class="result-card">'
+    + '<div class="card-section">' + escHtml(item.section) + ' · ' + escHtml(item.category) + '</div>'
+    + '<div class="card-title">' + (item.links.length ? '<a href="' + item.links[0].url + '" target="_blank" rel="noopener">' + escHtml(item.title) + '</a>' : escHtml(item.title)) + '</div>'
+    + handlerHtml + statusHtml
+    + (item.notes ? '<div class="card-notes">' + escHtml(item.notes) + '</div>' : '')
+    + (linksHtml ? '<div class="card-links">' + linksHtml + '</div>' : '')
+    + '</div>';
+}
+
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function showTyping() {
+  const div = document.createElement('div');
+  div.className = 'msg sys';
+  div.id = 'typing';
+  div.innerHTML = '<div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
+  chatArea.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('typing');
+  if (el) el.remove();
+}
+
+function handleSend() {
+  const q = userInput.value.trim();
+  if (!q) return;
+  userInput.value = '';
+  addMsg('user', escHtml(q));
+  showTyping();
+  setTimeout(() => {
+    removeTyping();
+    const results = search(q);
+    if (results.length === 0) {
+      addMsg('sys', '<span class="no-result">没找到相关内容，试试换个关键词？</span><div class="quick-actions">'
+        + '<button class="quick-btn" onclick="quickAsk(\'棋牌白名单\')">棋牌白名单</button>'
+        + '<button class="quick-btn" onclick="quickAsk(\'素材被拒\')">素材被拒</button>'
+        + '<button class="quick-btn" onclick="quickAsk(\'智投问题\')">智投问题</button>'
+        + '</div>');
+    } else {
+      let html = '为你找到 <b>' + results.length + '</b> 条相关结果：';
+      results.forEach(r => { html += renderResult(r); });
+      addMsg('sys', html);
+    }
+  }, 500);
+}
+
+function quickAsk(q) {
+  userInput.value = q;
+  handleSend();
+}
+
+userInput.addEventListener('keydown', e => { if (e.key === 'Enter') handleSend(); });
+
+// 欢迎语
+window.addEventListener('load', () => {
+  addMsg('sys', '你好！我是<b>找人地图 FAQ</b>机器人，可以帮你快速找到腾讯广告游戏行业的处理人和文档。<br>试试输入你的问题，或点击下方快捷按钮：'
+    + '<div class="quick-actions">'
+    + '<button class="quick-btn" onclick="quickAsk(\'棋牌白名单\')">棋牌白名单</button>'
+    + '<button class="quick-btn" onclick="quickAsk(\'网赚提报\')">网赚提报</button>'
+    + '<button class="quick-btn" onclick="quickAsk(\'素材被拒\')">素材被拒</button>'
+    + '<button class="quick-btn" onclick="quickAsk(\'智投问题\')">智投问题</button>'
+    + '<button class="quick-btn" onclick="quickAsk(\'视频号投放\')">视频号投放</button>'
+    + '<button class="quick-btn" onclick="quickAsk(\'找审核运营\')">找审核运营</button>'
+    + '</div>');
+});
+</script>
+<!-- generated: 2026-05-25 16:07:24 from 企微智能表格 -->
+</body>
+</html>
